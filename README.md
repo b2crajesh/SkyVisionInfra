@@ -89,7 +89,7 @@ GoDaddy's **Root path** setting controls a URL prefix, not the repository
 working directory. Keep it blank to serve the app at the domain root. Do not set
 it to `/server`.
 
-Configure production values under the app's **Settings → Secrets**. Never
+Configure production values under the app's **Settings → Environment Variables**. Never
 commit production values to `.env` files:
 
 | Name | Production value |
@@ -101,13 +101,8 @@ commit production values to `.env` files:
 | `JWT_EXPIRES_IN` | `15m` (or your chosen short-lived token policy) |
 | `CLIENT_ORIGIN` | `https://skyvisioninfra.com` |
 | `COOKIE_SECURE` | `true` |
-| `SMTP_HOST` | `smtp.secureserver.net` (default) |
-| `SMTP_PORT` | `465` (default; implicit TLS) |
-| `SMTP_SECURE` | `true` (default for port `465`; use `false` with port `587` for STARTTLS) |
-| `SMTP_USER` | `support@skyvisioninfra.com` (default) |
-| `SMTP_PASSWORD` | SMTP account password or app password |
-| `CONTACT_EMAIL_FROM` | `support@skyvisioninfra.com` (defaults to `SMTP_USER`) |
-| `CONTACT_EMAIL_TO` | Inbox for contact submissions (defaults to `support@skyvisioninfra.com`) |
+| `CONTACT_FORM_RECIPIENT_EMAIL` | Inbox for contact-form submissions (required) |
+| `ADMIN_RECOVERY_EMAIL` | Inbox for admin password-recovery messages (required for recovery email) |
 | `R2_ACCOUNT_ID` | Cloudflare account ID for the R2 S3-compatible endpoint |
 | `R2_ACCESS_KEY_ID` | R2 API token access key ID |
 | `R2_SECRET_ACCESS_KEY` | Matching R2 API token secret |
@@ -129,12 +124,16 @@ company website (https://skyvisioninfra.com), company branding, and a QR code
 containing only the associate code. Downloads are authenticated and are not
 cached.
 
-The contact form saves submissions to the database, emails the configured
-inbox, and sends a confirmation to the email address entered by the visitor.
-Configure the SMTP settings above as hosting secrets; if either email fails,
-the submission remains saved and the API reports the notification failure
-instead of claiming both emails were sent. Only `SMTP_PASSWORD` is required as
-a secret with the default mailbox settings.
+Transactional emails use GoDaddy Node.js Hosting's built-in loopback email
+gateway; the app does not connect to SMTP directly and has no Nodemailer
+dependency. Set `CONTACT_FORM_RECIPIENT_EMAIL` and `ADMIN_RECOVERY_EMAIL` in
+the GoDaddy hosting environment-variable settings. The contact form saves
+submissions to the database, emails the configured inbox, and sends a
+confirmation to the address entered by the visitor. The submission remains
+saved if delivery fails; the API returns a generic error without exposing
+gateway diagnostics. The email gateway is available only in the GoDaddy
+Node.js Hosting runtime, so email sending does not work when running the app
+locally.
 
 GoDaddy provides the assigned `PORT`. The root `build` script installs the
 server/client package dependencies and builds both apps; the root `start` script

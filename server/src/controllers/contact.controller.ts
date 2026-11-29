@@ -10,19 +10,36 @@ export async function createContactMessage(
   next: NextFunction
 ): Promise<void> {
   try {
+    const recipient = process.env.CONTACT_FORM_RECIPIENT_EMAIL;
+    if (!recipient) {
+      logError(
+        "contact.email.recipient_unset",
+        new Error("Contact form recipient email is not configured")
+      );
+      res.status(500).json({ message: "Email recipient not configured" });
+      return;
+    }
+
     const { name, email, phone, subject, message } = req.body;
     const contact = await prisma.contactMessage.create({
       data: { name, email, phone, subject, message },
     });
+    const delivery = await sendContactEmail(
+      { name, email, phone, subject, message },
+      recipient
+    );
+    logInfo("contact.email.delivery_complete", delivery);
+    if (delivery.support !== "sent" || delivery.acknowledgement !== "sent") {
+      res.status(500).json({
+        message: "We couldn't send your message. Please try again.",
+      });
+      return;
+    }
+
     res.status(201).json({
       id: contact.id,
-      message: "Your message was received. Email notifications are being processed separately.",
-      emailDelivery: "processing",
-    });
-    setImmediate(() => {
-      void sendContactEmail({ name, email, phone, subject, message })
-        .then((delivery) => logInfo("contact.email.delivery_complete", delivery))
-        .catch((err) => logError("contact.email.processing_failed", err));
+      message: "Your message was received.",
+      emailDelivery: "sent",
     });
   } catch (err) {
     next(err);

@@ -19,7 +19,7 @@ interface ContactForm {
 
 interface ContactResponse {
   message: string;
-  emailDelivery: "processing";
+  emailDelivery: "sent";
 }
 
 const initialForm: ContactForm = {
