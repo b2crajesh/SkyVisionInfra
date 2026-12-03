@@ -49,6 +49,10 @@ npm run dev
 # Server: http://localhost:4000   Client: http://localhost:5173
 ```
 
+The root, server, and client `package-lock.json` files are committed. The install
+script uses `npm ci` for each package so builds use the locked dependency versions
+without rewriting lockfiles.
+
 In development, the API allows HTTP origins on `localhost`, `127.0.0.1`, or
 `[::1]` on any port, so Vite's fallback port works when its default is busy.
 Production CORS remains restricted to the exact `CLIENT_ORIGIN` value.
@@ -76,7 +80,7 @@ Production CORS remains restricted to the exact `CLIENT_ORIGIN` value.
 | `npm run db:migrate:deploy` (root) | Applies committed migrations with `prisma migrate deploy` |
 | `npm run db:seed` (root) | `prisma db seed` in `server/` |
 | `npm run db:generate` (root) | `prisma generate` in `server/` |
-| `npm run build` (root) | Builds server (tsc) and client (vite build) |
+| `npm run build` (root) | Runs `npm ci` for root/server/client, then builds server and client |
 
 ## Production deployment on GoDaddy Node.js Hosting
 
@@ -135,11 +139,11 @@ gateway diagnostics. The email gateway is available only in the GoDaddy
 Node.js Hosting runtime, so email sending does not work when running the app
 locally.
 
-GoDaddy provides the assigned `PORT`. The root `build` script installs the
-server/client package dependencies and builds both apps; the root `start` script
-runs the compiled API. Configure GoDaddy's start command as `npm start`; do not
-set it to `npm run dev`. Build tools are listed as production dependencies so
-they are available in GoDaddy's build environment.
+GoDaddy provides the assigned `PORT`. The root `build` script clean-installs
+dependencies from the root, server, and client lockfiles, then builds both apps.
+The root `start` script runs the compiled API. Configure GoDaddy's start command
+as `npm start`, not `npm run dev`. Build tools are listed as production
+dependencies so they are available in GoDaddy's build environment.
 
 The API uses Prisma's Neon serverless adapter with the pooled `DATABASE_URL`;
 Prisma CLI migration commands use `DATABASE_URL_UNPOOLED` through the schema's
