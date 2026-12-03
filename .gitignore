@@ -1,2 +1,3 @@
 .copilot-azure/
 node_modules/
+client/tsconfig.tsbuildinfo
