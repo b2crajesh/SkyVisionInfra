@@ -166,8 +166,12 @@ must not be served publicly or committed with customer data.
 The current Prisma schema is newer than the original checked-in migration.
 Committed additive migrations add the missing `mustChangePassword`, `phone`,
 and `email` columns, the `Commission` table, and the nullable `profilePhotoKey`
-column used by associate photos. They do not replace inspecting the target
-database.
+column used by associate photos. The associate ledger migration seeds an opening
+credit from each existing associate's current `bookingAmount`; every new
+associate receives an opening ledger entry at creation, including a zero-balance
+entry when `bookingAmount` is zero. Later edits to `bookingAmount` do not change
+the ledger, and associates with ledger entries cannot be physically deleted.
+These migrations do not replace inspecting the target database.
 
 - Take and verify a fresh database backup first.
 - Confirm the database is the one used by this app and that the original

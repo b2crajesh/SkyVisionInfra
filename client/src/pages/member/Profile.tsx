@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
 import ChangePasswordCard from "../../components/ChangePasswordCard";
+import MemberLedgerPanel from "../../components/MemberLedgerPanel";
 import MemberProfilePhoto from "../../components/MemberProfilePhoto";
 import DownloadIdCardButton from "../../components/DownloadIdCardButton";
 import { memberNavItems } from "./memberNav";
@@ -155,6 +156,9 @@ export default function Profile() {
           </Card>
         )}
         <ChangePasswordCard />
+      </div>
+      <div className="mt-6">
+        <MemberLedgerPanel endpoint="/members/me/ledger" />
       </div>
     </DashboardLayout>
   );

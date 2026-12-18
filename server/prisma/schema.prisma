@@ -36,6 +36,16 @@ enum CommissionType {
   SALE
 }
 
+enum LedgerDirection {
+  CREDIT
+  DEBIT
+}
+
+enum LedgerEntrySource {
+  OPENING_BALANCE
+  ADMIN_ADJUSTMENT
+}
+
 model User {
   id                 String        @id @default(uuid())
   userId             String        @unique
@@ -46,9 +56,10 @@ model User {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
-  member     Member?
-  salesMade  Sale[]   @relation("SaleCreatedBy")
-  passwordResetTokens PasswordResetToken[]
+  member               Member?
+  salesMade            Sale[]               @relation("SaleCreatedBy")
+  ledgerEntriesCreated MemberLedgerEntry[] @relation("LedgerEntryCreatedBy")
+  passwordResetTokens  PasswordResetToken[]
 
   @@index([role])
 }
@@ -105,6 +116,7 @@ model Member {
 
   commissionsEarned  Commission[] @relation("CommissionEarned")
   commissionsSourced Commission[] @relation("CommissionSource")
+  ledgerEntries      MemberLedgerEntry[]
 
   @@index([memberCode])
   @@index([name])
@@ -152,6 +164,22 @@ model Commission {
   @@index([memberId])
   @@index([sourceMemberId])
   @@index([saleId])
+}
+
+model MemberLedgerEntry {
+  id              String            @id @default(uuid())
+  memberId        String
+  member          Member            @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  createdByUserId String?
+  createdBy       User?             @relation("LedgerEntryCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  direction       LedgerDirection
+  source          LedgerEntrySource
+  amount          Decimal           @db.Decimal(14, 2)
+  description     String
+  createdAt       DateTime          @default(now())
+
+  @@index([memberId, createdAt])
+  @@index([createdByUserId])
 }
 
 model ContactMessage {

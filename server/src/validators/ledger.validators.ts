@@ -1,0 +1,17 @@
+import { z } from "zod";
+
+export const ledgerQuerySchema = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  pageSize: z.coerce.number().int().positive().max(100).optional(),
+});
+
+export const createLedgerEntrySchema = z.object({
+  direction: z.enum(["CREDIT", "DEBIT"]),
+  amount: z
+    .string()
+    .regex(/^\d{1,12}(?:\.\d{1,2})?$/, "amount must have up to 12 whole digits and 2 decimals")
+    .refine((value) => Number(value) > 0, "amount must be greater than zero"),
+  description: z.string().trim().min(3, "description is required").max(500),
+});
+
+export type CreateLedgerEntryInput = z.infer<typeof createLedgerEntrySchema>;

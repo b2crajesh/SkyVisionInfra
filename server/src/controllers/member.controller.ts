@@ -440,6 +440,10 @@ export async function createMember(
 ): Promise<void> {
   try {
     const input = req.body;
+    const createdByUserId = req.user?.id;
+    if (!createdByUserId) {
+      throw new ApiError(401, "Not authenticated");
+    }
 
     const sponsor = input.sponsorMemberId
       ? await prisma.member.findUnique({
@@ -499,6 +503,17 @@ export async function createMember(
           sponsorMemberId: input.sponsorMemberId ?? null,
         },
         include: memberInclude,
+      });
+
+      await tx.memberLedgerEntry.create({
+        data: {
+          memberId: member.id,
+          createdByUserId,
+          direction: "CREDIT",
+          source: "OPENING_BALANCE",
+          amount: input.bookingAmount,
+          description: "Opening balance from booking amount",
+        },
       });
 
       if (sponsor) {
@@ -650,6 +665,13 @@ export async function deleteMember(req: Request, res: Response, next: NextFuncti
       });
       if (!member) {
         throw new ApiError(404, "Associate not found");
+      }
+
+      if (await tx.memberLedgerEntry.count({ where: { memberId: id } }) > 0) {
+        throw new ApiError(
+          400,
+          "Cannot delete an associate with ledger entries; deactivate the account to preserve its financial history"
+        );
       }
 
       if (member.sales.length > 0) {

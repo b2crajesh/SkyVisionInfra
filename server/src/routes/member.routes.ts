@@ -3,6 +3,10 @@ import { authenticate, authorize } from "../middleware/auth";
 import { parseProfilePhotoUpload } from "../middleware/profilePhotoUpload";
 import { validate } from "../middleware/validate";
 import {
+  createLedgerEntrySchema,
+  ledgerQuerySchema,
+} from "../validators/ledger.validators";
+import {
   createMemberSchema,
   idParamSchema,
   listMembersQuerySchema,
@@ -24,11 +28,17 @@ import {
   uploadMemberProfilePhoto,
   uploadMyProfilePhoto,
 } from "../controllers/member.controller";
+import {
+  createMemberLedgerEntry,
+  getMemberLedger,
+  getMyLedger,
+} from "../controllers/ledger.controller";
 
 const router = Router();
 
 router.use(authenticate);
 
+router.get("/me/ledger", authorize("MEMBER"), validate({ query: ledgerQuerySchema }), getMyLedger);
 router.get("/me/network", authorize("MEMBER"), getMyNetwork);
 router.get("/me", authorize("MEMBER"), getMyMember);
 router.get("/me/photo", authorize("MEMBER"), getMyProfilePhoto);
@@ -40,6 +50,18 @@ router.get(
   authorize("ADMIN"),
   validate({ params: idParamSchema }),
   downloadAssociateIdCard
+);
+router.get(
+  "/:id/ledger",
+  authorize("ADMIN"),
+  validate({ params: idParamSchema, query: ledgerQuerySchema }),
+  getMemberLedger
+);
+router.post(
+  "/:id/ledger",
+  authorize("ADMIN"),
+  validate({ params: idParamSchema, body: createLedgerEntrySchema }),
+  createMemberLedgerEntry
 );
 router.get(
   "/:id/photo",

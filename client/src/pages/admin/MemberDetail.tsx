@@ -4,6 +4,7 @@ import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import MemberLedgerPanel from "../../components/MemberLedgerPanel";
 import MemberProfilePhoto from "../../components/MemberProfilePhoto";
 import DownloadIdCardButton from "../../components/DownloadIdCardButton";
 import DataTable, { type Column } from "../../components/DataTable";
@@ -301,6 +302,8 @@ export default function MemberDetail() {
               </dl>
             </div>
           </Card>
+
+          <MemberLedgerPanel endpoint={`/members/${id}/ledger`} allowAdjust />
 
           <Card>
             <div className="mb-4 flex items-center justify-between gap-3">
