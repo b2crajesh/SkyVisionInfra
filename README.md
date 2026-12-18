@@ -126,9 +126,9 @@ associates can download their own single-sided portrait CR80-size ID card PDF
 from **My Profile**; admins can download a card from an associate's detail page. Cards
 include the associate photo (or initials fallback), name, code, phone, rank,
 status, joining date, company address (PD Mall, Padrauna, Kushinagar, UP),
-company website (https://skyvisioninfra.com), company branding, and a QR code
-containing only the associate code. Downloads are authenticated and are not
-cached.
+company website (https://skyvisioninfra.com), company phone numbers
+(9838156555 and 7408787288), company branding, and a QR code containing only
+the associate code. Downloads are authenticated and are not cached.
 
 Transactional emails use GoDaddy Node.js Hosting's built-in loopback email
 gateway; the app does not connect to SMTP directly and has no Nodemailer

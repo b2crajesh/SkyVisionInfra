@@ -20,6 +20,7 @@ const BRAND_GOLD = "#FFC928";
 const TEXT_MUTED = "#A6A7AC";
 const COMPANY_ADDRESS = "PD Mall, Padrauna, Kushinagar, UP";
 const COMPANY_WEBSITE = "https://skyvisioninfra.com";
+const COMPANY_PHONE_NUMBERS = "9838156555 | 7408787288";
 const LOGO_PATH = path.resolve(__dirname, "../../../client/public/sky-vision-logo.png");
 
 function getInitials(name: string): string {
@@ -145,43 +146,56 @@ export async function createAssociateIdCardPdf(
     });
 
   document.rect(0, 188, CARD_WIDTH, CARD_HEIGHT - 188).fill("#303136");
-  document.image(qrCode, 13, 191, { fit: [32, 32] });
+  document.image(qrCode, 13, 190, { fit: [32, 32] });
   document
     .fillColor(TEXT_MUTED)
     .font("Helvetica-Bold")
     .fontSize(5)
-    .text("ASSOCIATE CODE", 53, 191);
+    .text("ASSOCIATE CODE", 53, 190);
   document
     .fillColor(BRAND_GOLD)
     .font("Helvetica-Bold")
-    .fontSize(9)
-    .text(associate.memberCode, 53, 200, { width: CARD_WIDTH - 65, lineBreak: false });
+    .fontSize(8.5)
+    .text(associate.memberCode, 53, 198, { width: CARD_WIDTH - 65, lineBreak: false });
   document
     .fillColor(TEXT_MUTED)
     .font("Helvetica-Bold")
     .fontSize(5)
-    .text("PHONE", 53, 212);
+    .text("PHONE", 53, 209);
   document
     .fillColor("#FFFFFF")
     .font("Helvetica")
     .fontSize(6.5)
-    .text(associate.phone || "Not provided", 53, 220, {
+    .text(associate.phone || "Not provided", 53, 215, {
       width: CARD_WIDTH - 65,
       lineBreak: false,
     });
 
-  document.fillColor(TEXT_MUTED).font("Helvetica-Bold").fontSize(5).text("OFFICE", 12, 229);
+  document.fillColor(TEXT_MUTED).font("Helvetica-Bold").fontSize(5).text("OFFICE", 12, 224);
   document
     .fillColor("#FFFFFF")
     .font("Helvetica")
-    .fontSize(5.5)
-    .text(COMPANY_ADDRESS, 37, 229, { width: CARD_WIDTH - 49, lineBreak: false });
-  document.fillColor(TEXT_MUTED).font("Helvetica-Bold").fontSize(5).text("WEBSITE", 12, 236);
+    .fontSize(5.1)
+    .text(COMPANY_ADDRESS, 37, 224, { width: CARD_WIDTH - 49, lineBreak: false });
+  document.fillColor(TEXT_MUTED).font("Helvetica-Bold").fontSize(5).text("WEBSITE", 12, 229.5);
   document
     .fillColor("#FFFFFF")
     .font("Helvetica")
-    .fontSize(5.5)
-    .text(COMPANY_WEBSITE, 37, 236, { width: CARD_WIDTH - 49, lineBreak: false });
+    .fontSize(5.1)
+    .text(COMPANY_WEBSITE, 37, 229.5, { width: CARD_WIDTH - 49, lineBreak: false });
+  document
+    .fillColor(TEXT_MUTED)
+    .font("Helvetica-Bold")
+    .fontSize(5)
+    .text("CO. TEL", 12, 235);
+  document
+    .fillColor("#FFFFFF")
+    .font("Helvetica")
+    .fontSize(5.1)
+    .text(COMPANY_PHONE_NUMBERS, 37, 235, {
+      width: CARD_WIDTH - 49,
+      lineBreak: false,
+    });
   document.rect(0.5, 0.5, CARD_WIDTH - 1, CARD_HEIGHT - 1).lineWidth(1).stroke(BRAND_GOLD);
   document.end();
 
