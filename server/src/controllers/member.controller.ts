@@ -22,6 +22,7 @@ import {
   verifyProfilePhotoReadAccess,
 } from "../services/profilePhotoStorage";
 import { createAssociateIdCardPdf } from "../services/associateIdCard";
+import { logInfo, logWarning } from "../utils/logger";
 import { CreateMemberInput, UpdateMemberInput } from "../validators/member.validators";
 
 const memberInclude = {
@@ -249,18 +250,28 @@ export async function getMemberById(req: Request, res: Response, next: NextFunct
   }
 }
 
-async function sendProfilePhotoUrl(memberId: string, res: Response): Promise<void> {
+async function sendProfilePhotoUrl(
+  memberId: string,
+  source: "member" | "admin",
+  res: Response
+): Promise<void> {
+  logInfo("profile_photo.fetch.started", { source });
   const member = await prisma.member.findUnique({
     where: { id: memberId },
     select: { profilePhotoKey: true },
   });
   if (!member) {
+    logWarning("profile_photo.fetch.member_not_found", { source });
     throw new ApiError(404, "Associate not found");
   }
   if (!member.profilePhotoKey) {
+    logInfo("profile_photo.fetch.no_photo_key", { source });
     throw new ApiError(404, "No profile photo has been uploaded");
   }
-  res.json({ url: await createProfilePhotoUrl(member.profilePhotoKey) });
+  logInfo("profile_photo.fetch.key_found", { source });
+  const url = await createProfilePhotoUrl(member.profilePhotoKey);
+  logInfo("profile_photo.fetch.completed", { source });
+  res.json({ url });
 }
 
 export async function getMyProfilePhoto(
@@ -272,7 +283,7 @@ export async function getMyProfilePhoto(
     if (!req.user?.memberId) {
       throw new ApiError(404, "No associate profile linked to this account");
     }
-    await sendProfilePhotoUrl(req.user.memberId, res);
+    await sendProfilePhotoUrl(req.user.memberId, "member", res);
   } catch (err) {
     next(err);
   }
@@ -284,7 +295,7 @@ export async function getMemberProfilePhoto(
   next: NextFunction
 ): Promise<void> {
   try {
-    await sendProfilePhotoUrl(req.params.id, res);
+    await sendProfilePhotoUrl(req.params.id, "admin", res);
   } catch (err) {
     next(err);
   }
