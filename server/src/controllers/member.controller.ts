@@ -19,6 +19,7 @@ import {
   deleteProfilePhoto,
   getProfilePhoto,
   storeProfilePhoto,
+  verifyProfilePhotoReadAccess,
 } from "../services/profilePhotoStorage";
 import { createAssociateIdCardPdf } from "../services/associateIdCard";
 import { CreateMemberInput, UpdateMemberInput } from "../validators/member.validators";
@@ -386,6 +387,7 @@ async function saveProfilePhoto(
 
   const key = `member-photos/${memberId}/profile.webp`;
   await storeProfilePhoto(key, optimizedImage);
+  await verifyProfilePhotoReadAccess(key);
   await prisma.member.update({
     where: { id: memberId },
     data: { profilePhotoKey: key },
