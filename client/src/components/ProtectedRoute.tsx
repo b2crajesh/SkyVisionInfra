@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth-context";
 import type { Role } from "../lib/types";
 import ChangePasswordCard from "./ChangePasswordCard";
+import LoadingSpinner from "./ui/LoadingSpinner";
 
 export default function ProtectedRoute({
   children,
@@ -16,8 +17,8 @@ export default function ProtectedRoute({
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center text-charcoal/60">
-        Loading...
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <LoadingSpinner label="Loading your account..." />
       </div>
     );
   }

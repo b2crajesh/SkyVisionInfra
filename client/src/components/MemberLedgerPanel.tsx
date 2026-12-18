@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
+import LoadingSpinner from "./ui/LoadingSpinner";
 import { api } from "../lib/api";
 import { formatDate } from "../lib/format";
 
@@ -220,7 +221,7 @@ export default function MemberLedgerPanel({
             {loading ? (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-charcoal/55">
-                  Loading ledger...
+                  <LoadingSpinner label="Loading ledger..." />
                 </td>
               </tr>
             ) : ledger?.entries.length ? (

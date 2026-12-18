@@ -8,6 +8,7 @@ import MemberLedgerPanel from "../../components/MemberLedgerPanel";
 import MemberProfilePhoto from "../../components/MemberProfilePhoto";
 import DownloadIdCardButton from "../../components/DownloadIdCardButton";
 import DataTable, { type Column } from "../../components/DataTable";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
 import type { Commission, Member, Sale } from "../../lib/types";
@@ -192,7 +193,7 @@ export default function MemberDetail() {
           Associate information, sales activity, and sponsor commissions.
         </p>
       </div>
-      {loading && <p className="text-charcoal/60">Loading...</p>}
+      {loading && <LoadingSpinner label="Loading associate details..." className="my-4" />}
       {error && <p role="alert" className="text-red-600">{error}</p>}
       {deleteError && (
         <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

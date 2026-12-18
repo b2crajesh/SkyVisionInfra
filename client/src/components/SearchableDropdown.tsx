@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import LoadingSpinner from "./ui/LoadingSpinner";
 
 export interface DropdownOption {
   id: string;
@@ -82,8 +83,8 @@ export default function SearchableDropdown({
         {open && (
           <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-black/10 bg-white shadow-lg">
             {loading && (
-              <div className="px-3 py-2 text-sm text-charcoal/50">
-                Searching...
+              <div className="px-3 py-2">
+                <LoadingSpinner label="Searching..." size="sm" />
               </div>
             )}
             {!loading && options.length === 0 && (

@@ -3,6 +3,7 @@ import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
 import DataTable, { type Column } from "../../components/DataTable";
 import Button from "../../components/ui/Button";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { useToast } from "../../components/ToastProvider";
 import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
@@ -366,7 +367,13 @@ export default function Reports() {
           sortKey={salesSort}
           sortDir={salesSortDir}
           onSort={handleSalesSort}
-          emptyMessage={salesLoading ? "Loading sales..." : "No sales match your search."}
+          emptyMessage={
+            salesLoading ? (
+              <LoadingSpinner label="Loading sales..." />
+            ) : (
+              "No sales match your search."
+            )
+          }
         />
         <PaginationControls
           page={salesPage}
@@ -464,7 +471,13 @@ export default function Reports() {
           sortKey={commissionSort}
           sortDir={commissionSortDir}
           onSort={handleCommissionSort}
-          emptyMessage={commissionLoading ? "Loading commissions..." : "No commissions match your search."}
+          emptyMessage={
+            commissionLoading ? (
+              <LoadingSpinner label="Loading commissions..." />
+            ) : (
+              "No commissions match your search."
+            )
+          }
         />
         <PaginationControls
           page={commissionPage}

@@ -5,6 +5,7 @@ import ChangePasswordCard from "../../components/ChangePasswordCard";
 import MemberLedgerPanel from "../../components/MemberLedgerPanel";
 import MemberProfilePhoto from "../../components/MemberProfilePhoto";
 import DownloadIdCardButton from "../../components/DownloadIdCardButton";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { memberNavItems } from "./memberNav";
 import { api } from "../../lib/api";
 import type { Member } from "../../lib/types";
@@ -60,7 +61,7 @@ export default function Profile() {
           />
         )}
       </div>
-      {loading && <p className="text-charcoal/60">Loading...</p>}
+      {loading && <LoadingSpinner label="Loading your profile..." className="my-4" />}
       {error && <p className="text-red-600">{error}</p>}
       <div className="grid items-start gap-6 xl:grid-cols-3">
         {member && (

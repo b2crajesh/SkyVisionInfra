@@ -9,6 +9,7 @@ import SearchableDropdown, {
 } from "../../components/SearchableDropdown";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { useToast } from "../../components/ToastProvider";
 import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
@@ -283,9 +284,13 @@ export default function Sales() {
           <p className="text-sm font-medium text-navy">
             {total.toLocaleString("en-IN")} {total === 1 ? "sale" : "sales"}
           </p>
-          <p className="text-xs text-charcoal/55">
-            {loading ? "Updating results..." : "Sort by selecting a table heading"}
-          </p>
+          {loading ? (
+            <LoadingSpinner label="Updating results..." size="sm" />
+          ) : (
+            <p className="text-xs text-charcoal/55">
+              Sort by selecting a table heading
+            </p>
+          )}
         </div>
       </Card>
 
@@ -297,7 +302,9 @@ export default function Sales() {
           sortKey={sort}
           sortDir={sortDir}
           onSort={handleSort}
-          emptyMessage={loading ? "Loading sales..." : "No sales found."}
+          emptyMessage={
+            loading ? <LoadingSpinner label="Loading sales..." /> : "No sales found."
+          }
         />
         <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-sm text-charcoal/60">

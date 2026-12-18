@@ -9,6 +9,7 @@ import { api } from "../../lib/api";
 import type { Member } from "../../lib/types";
 import Badge from "../../components/ui/Badge";
 import AssociateAvatar from "../../components/AssociateAvatar";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
 
 const PAGE_SIZE = 10;
 
@@ -216,9 +217,13 @@ export default function Members() {
           <p className="text-sm font-medium text-navy">
             {total.toLocaleString("en-IN")} {total === 1 ? "associate" : "associates"}
           </p>
-          <p className="text-xs text-charcoal/55">
-            {loading ? "Updating results..." : "Click a row to view associate details"}
-          </p>
+          {loading ? (
+            <LoadingSpinner label="Updating results..." size="sm" />
+          ) : (
+            <p className="text-xs text-charcoal/55">
+              Click a row to view associate details
+            </p>
+          )}
         </div>
       </Card>
 
@@ -233,7 +238,11 @@ export default function Members() {
           onRowClick={(m) => navigate(`/admin/members/${m.id}`)}
           emptyMessage={
             loadError ||
-            (loading ? "Loading associates..." : "No associates found.")
+            (loading ? (
+              <LoadingSpinner label="Loading associates..." />
+            ) : (
+              "No associates found."
+            ))
           }
         />
         <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">

@@ -15,7 +15,7 @@ interface DataTableProps<T> {
   sortDir?: "asc" | "desc";
   onSort?: (key: string) => void;
   onRowClick?: (row: T) => void;
-  emptyMessage?: string;
+  emptyMessage?: ReactNode;
 }
 
 export default function DataTable<T>({

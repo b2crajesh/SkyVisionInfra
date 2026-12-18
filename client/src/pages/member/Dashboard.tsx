@@ -3,6 +3,7 @@ import DashboardLayout from "../../components/DashboardLayout";
 import AssociateAvatar from "../../components/AssociateAvatar";
 import Card from "../../components/ui/Card";
 import DataTable, { type Column } from "../../components/DataTable";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { memberNavItems } from "./memberNav";
 import { api } from "../../lib/api";
 import type { Commission, Member, MemberNetworkNode, Sale } from "../../lib/types";
@@ -293,7 +294,7 @@ export default function MemberDashboard() {
   return (
     <DashboardLayout title="Associate Portal" navItems={memberNavItems}>
       <h1 className="mb-6 text-2xl font-bold text-navy">My Dashboard</h1>
-      {loading && <p className="text-charcoal/60">Loading...</p>}
+      {loading && <LoadingSpinner label="Loading your dashboard..." className="my-4" />}
       {error && <p className="text-red-600">{error}</p>}
       {member && (
         <div className="space-y-6">
@@ -388,7 +389,9 @@ export default function MemberDashboard() {
               Scroll within this panel to explore the full tree.
             </p>
             {networkError && <p className="text-sm text-red-600">{networkError}</p>}
-            {!network && !networkError && <p className="text-sm text-charcoal/60">Loading sponsor tree...</p>}
+            {!network && !networkError && (
+              <LoadingSpinner label="Loading sponsor tree..." />
+            )}
             {network && (
               <div className="network-tree-viewport rounded-xl bg-slate-50/70 p-3 sm:p-6">
                 <div className="flex w-max min-w-full flex-col items-center">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
 import type { DashboardSummary } from "../../lib/types";
@@ -179,7 +180,9 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {loading && <p className="text-sm text-charcoal/60">Loading dashboard data...</p>}
+      {loading && (
+        <LoadingSpinner label="Loading dashboard data..." className="my-4" />
+      )}
       {error && (
         <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
