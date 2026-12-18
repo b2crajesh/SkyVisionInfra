@@ -20,11 +20,20 @@ import commissionRoutes from "./routes/commission.routes";
 
 export function createApp(): Application {
   const app = express();
+  const r2ImageOrigin =
+    env.R2_ACCOUNT_ID && env.R2_BUCKET
+      ? `https://${env.R2_BUCKET}.${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
+      : undefined;
 
   app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
   app.use(morgan("combined", { stream: accessLogStream }));
   app.use(
     helmet({
+      contentSecurityPolicy: {
+        directives: {
+          imgSrc: ["'self'", "data:", ...(r2ImageOrigin ? [r2ImageOrigin] : [])],
+        },
+      },
       strictTransportSecurity: {
         maxAge: 31_536_000,
         includeSubDomains: true,
