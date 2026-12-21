@@ -3,6 +3,8 @@ import { z } from "zod";
 export const ledgerQuerySchema = z.object({
   page: z.coerce.number().int().positive().optional(),
   pageSize: z.coerce.number().int().positive().max(100).optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateBefore: z.string().datetime().optional(),
 });
 
 export const createLedgerEntrySchema = z.object({
@@ -14,4 +16,12 @@ export const createLedgerEntrySchema = z.object({
   description: z.string().trim().min(3, "description is required").max(500),
 });
 
+export const updateLedgerEntrySchema = createLedgerEntrySchema;
+
+export const ledgerEntryParamsSchema = z.object({
+  id: z.string().uuid("Invalid associate id"),
+  entryId: z.string().uuid("Invalid ledger entry id"),
+});
+
 export type CreateLedgerEntryInput = z.infer<typeof createLedgerEntrySchema>;
+export type UpdateLedgerEntryInput = z.infer<typeof updateLedgerEntrySchema>;

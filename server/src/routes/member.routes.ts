@@ -4,7 +4,9 @@ import { parseProfilePhotoUpload } from "../middleware/profilePhotoUpload";
 import { validate } from "../middleware/validate";
 import {
   createLedgerEntrySchema,
+  ledgerEntryParamsSchema,
   ledgerQuerySchema,
+  updateLedgerEntrySchema,
 } from "../validators/ledger.validators";
 import {
   createMemberSchema,
@@ -30,8 +32,10 @@ import {
 } from "../controllers/member.controller";
 import {
   createMemberLedgerEntry,
+  deleteMemberLedgerEntry,
   getMemberLedger,
   getMyLedger,
+  updateMemberLedgerEntry,
 } from "../controllers/ledger.controller";
 
 const router = Router();
@@ -62,6 +66,18 @@ router.post(
   authorize("ADMIN"),
   validate({ params: idParamSchema, body: createLedgerEntrySchema }),
   createMemberLedgerEntry
+);
+router.put(
+  "/:id/ledger/:entryId",
+  authorize("ADMIN"),
+  validate({ params: ledgerEntryParamsSchema, body: updateLedgerEntrySchema }),
+  updateMemberLedgerEntry
+);
+router.delete(
+  "/:id/ledger/:entryId",
+  authorize("ADMIN"),
+  validate({ params: ledgerEntryParamsSchema }),
+  deleteMemberLedgerEntry
 );
 router.get(
   "/:id/photo",
