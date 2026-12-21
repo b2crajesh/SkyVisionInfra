@@ -232,18 +232,12 @@ export default function Members() {
           columns={columns}
           rows={items}
           rowKey={(m) => m.id}
+          loading={loading}
           sortKey={sort}
           sortDir={sortDir}
           onSort={handleSort}
           onRowClick={(m) => navigate(`/admin/members/${m.id}`)}
-          emptyMessage={
-            loadError ||
-            (loading ? (
-              <LoadingSpinner label="Loading associates..." />
-            ) : (
-              "No associates found."
-            ))
-          }
+          emptyMessage={loadError || "No associates found."}
         />
         <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-sm text-charcoal/60">

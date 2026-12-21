@@ -299,12 +299,11 @@ export default function Sales() {
           columns={columns}
           rows={items}
           rowKey={(sale) => sale.id}
+          loading={loading}
           sortKey={sort}
           sortDir={sortDir}
           onSort={handleSort}
-          emptyMessage={
-            loading ? <LoadingSpinner label="Loading sales..." /> : "No sales found."
-          }
+          emptyMessage="No sales found."
         />
         <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-sm text-charcoal/60">

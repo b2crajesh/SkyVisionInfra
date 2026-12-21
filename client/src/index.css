@@ -10,6 +10,41 @@ body {
   @apply bg-lightbg text-charcoal;
 }
 
+@keyframes dashboard-content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dashboard-content-enter > *,
+.dashboard-content-enter-item {
+  animation: dashboard-content-enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.dashboard-content-enter > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.dashboard-content-enter > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.dashboard-content-enter > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-content-enter > *,
+  .dashboard-content-enter-item {
+    animation: none;
+  }
+}
+
 .network-tree-viewport {
   max-width: 100%;
   max-height: 70vh;

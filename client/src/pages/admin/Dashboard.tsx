@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
-import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
 import type { DashboardSummary } from "../../lib/types";
@@ -133,6 +132,52 @@ function getInitials(name: string): string {
   );
 }
 
+function DashboardLoadingState() {
+  const bar = "animate-pulse rounded bg-slate-200";
+  return (
+    <div aria-label="Loading dashboard data" aria-busy="true" className="space-y-6">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {Array.from({ length: 3 }, (_, index) => (
+          <Card key={index} className="h-[148px]">
+            <div className={`${bar} h-3 w-1/3`} />
+            <div className={`${bar} mt-5 h-8 w-1/2`} />
+            <div className={`${bar} mt-3 h-3 w-2/3`} />
+          </Card>
+        ))}
+      </section>
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <div className={`${bar} h-5 w-36`} />
+          <div className={`${bar} h-6 w-28 rounded-full`} />
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {Array.from({ length: 2 }, (_, index) => (
+            <Card key={index} className="h-[156px]">
+              <div className={`${bar} h-3 w-1/3`} />
+              <div className={`${bar} mt-5 h-8 w-1/2`} />
+              <div className={`${bar} mt-3 h-3 w-2/3`} />
+            </Card>
+          ))}
+        </div>
+      </section>
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <Card className="space-y-4 xl:col-span-2">
+          <div className={`${bar} h-5 w-40`} />
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className={`${bar} h-14 w-full`} />
+          ))}
+        </Card>
+        <Card className="space-y-4">
+          <div className={`${bar} h-5 w-32`} />
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className={`${bar} h-14 w-full`} />
+          ))}
+        </Card>
+      </section>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -180,15 +225,13 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {loading && (
-        <LoadingSpinner label="Loading dashboard data..." className="my-4" />
-      )}
       {error && (
         <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
 
+      {loading && !summary && <DashboardLoadingState />}
       {summary && (
         <div className="space-y-6">
           <section aria-label="Business summary" className="grid grid-cols-1 gap-4 sm:grid-cols-3">

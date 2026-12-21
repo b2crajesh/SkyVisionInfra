@@ -15,6 +15,7 @@ interface DataTableProps<T> {
   sortDir?: "asc" | "desc";
   onSort?: (key: string) => void;
   onRowClick?: (row: T) => void;
+  loading?: boolean;
   emptyMessage?: ReactNode;
 }
 
@@ -26,11 +27,12 @@ export default function DataTable<T>({
   sortDir,
   onSort,
   onRowClick,
+  loading = false,
   emptyMessage = "No records found.",
 }: DataTableProps<T>) {
   return (
     <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-      <table className="w-full min-w-[640px] text-left text-sm">
+      <table aria-busy={loading} className="w-full min-w-[640px] text-left text-sm">
         <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-charcoal/60">
           <tr>
             {columns.map((col) => {
@@ -74,7 +76,25 @@ export default function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? (
+          {loading && rows.length === 0 ? (
+            Array.from({ length: 5 }, (_, rowIndex) => (
+              <tr key={`loading-${rowIndex}`} aria-hidden="true" className="border-t border-slate-100">
+                {columns.map((col, columnIndex) => (
+                  <td key={col.key} className="px-4 py-4">
+                    <span
+                      className={`block h-4 animate-pulse rounded bg-slate-200 ${
+                        columnIndex % 3 === 0
+                          ? "w-2/3"
+                          : columnIndex % 3 === 1
+                            ? "w-5/6"
+                            : "w-1/2"
+                      }`}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))
+          ) : rows.length === 0 ? (
             <tr>
               <td
                 colSpan={columns.length}

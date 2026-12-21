@@ -3,7 +3,6 @@ import DashboardLayout from "../../components/DashboardLayout";
 import AssociateAvatar from "../../components/AssociateAvatar";
 import Card from "../../components/ui/Card";
 import DataTable, { type Column } from "../../components/DataTable";
-import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { memberNavItems } from "./memberNav";
 import { api } from "../../lib/api";
 import type { Commission, Member, MemberNetworkNode, Sale } from "../../lib/types";
@@ -91,6 +90,68 @@ function ProfileField({
         {label}
       </dt>
       <dd className="break-words text-sm font-medium leading-5 text-navy">{value}</dd>
+    </div>
+  );
+}
+
+function DashboardLoadingState() {
+  const bar = "animate-pulse rounded bg-slate-200";
+  return (
+    <div aria-label="Loading dashboard data" aria-busy="true" className="space-y-6">
+      <Card className="!overflow-hidden !p-0 sm:!p-0">
+        <div className="flex items-center gap-4 bg-gradient-to-br from-navy via-charcoal to-gold px-5 py-7 sm:px-7">
+          <div className={`${bar} h-16 w-16 shrink-0 rounded-2xl bg-white/25`} />
+          <div className="flex-1 space-y-3">
+            <div className={`${bar} h-3 w-32 bg-white/25`} />
+            <div className={`${bar} h-6 w-48 max-w-full bg-white/25`} />
+            <div className={`${bar} h-3 w-36 bg-white/25`} />
+          </div>
+          <div className={`${bar} hidden h-7 w-24 rounded-full bg-white/25 sm:block`} />
+        </div>
+        <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 sm:p-7 xl:grid-cols-4">
+          {Array.from({ length: 8 }, (_, index) => (
+            <div key={index} className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-3.5">
+              <div className={`${bar} h-3 w-1/3`} />
+              <div className={`${bar} mt-3 h-4 w-2/3`} />
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card>
+        <div className={`${bar} mb-3 h-5 w-36`} />
+        <div className={`${bar} mb-5 h-3 w-72 max-w-full`} />
+        <div className="flex min-h-[320px] items-center justify-center rounded-xl bg-slate-50/70 p-6">
+          <div className="flex items-center gap-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                className={`${bar} h-24 w-24 shrink-0 rounded-full sm:h-32 sm:w-32`}
+              />
+            ))}
+          </div>
+        </div>
+      </Card>
+      <Card>
+        <div className={`${bar} mb-5 h-5 w-28`} />
+        <div className="space-y-3">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className={`${bar} h-12 w-full`} />
+          ))}
+        </div>
+      </Card>
+      <Card>
+        <div className={`${bar} mb-6 h-5 w-40`} />
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className={`${bar} h-28 w-full`} />
+          ))}
+        </div>
+        <div className="space-y-3">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className={`${bar} h-12 w-full`} />
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }
@@ -215,6 +276,7 @@ export default function MemberDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [commissions, setCommissions] = useState<Commission[]>([]);
+  const [commissionsLoading, setCommissionsLoading] = useState(true);
   const [commissionTotals, setCommissionTotals] = useState({ gross: 0, tds: 0, net: 0 });
   const [commissionSearch, setCommissionSearch] = useState("");
   const [commissionSort, setCommissionSort] = useState<{
@@ -251,7 +313,8 @@ export default function MemberDashboard() {
           net: Number(data.totalNetAmount),
         });
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setCommissionsLoading(false));
   }, []);
 
   const matchingCommissions = useMemo(() => {
@@ -294,10 +357,10 @@ export default function MemberDashboard() {
   return (
     <DashboardLayout title="Associate Portal" navItems={memberNavItems}>
       <h1 className="mb-6 text-2xl font-bold text-navy">My Dashboard</h1>
-      {loading && <LoadingSpinner label="Loading your dashboard..." className="my-4" />}
+      {loading && !member && <DashboardLoadingState />}
       {error && <p className="text-red-600">{error}</p>}
       {member && (
-        <div className="space-y-6">
+        <div className="dashboard-content-enter space-y-6">
           <Card className="!overflow-hidden !p-0 sm:!p-0">
             <div className="relative overflow-hidden bg-gradient-to-br from-navy via-charcoal to-gold px-5 py-6 text-white sm:px-7 sm:py-7">
               <div
@@ -388,12 +451,8 @@ export default function MemberDashboard() {
             <p className="mb-3 text-xs text-charcoal/60">
               Scroll within this panel to explore the full tree.
             </p>
-            {networkError && <p className="text-sm text-red-600">{networkError}</p>}
-            {!network && !networkError && (
-              <LoadingSpinner label="Loading sponsor tree..." />
-            )}
             {network && (
-              <div className="network-tree-viewport rounded-xl bg-slate-50/70 p-3 sm:p-6">
+              <div className="dashboard-content-enter-item network-tree-viewport rounded-xl bg-slate-50/70 p-3 sm:p-6">
                 <div className="flex w-max min-w-full flex-col items-center">
                 {network.sponsorChain.map((sponsor) => (
                   <div key={sponsor.id} className="flex w-full flex-col items-center xl:w-auto">
@@ -408,6 +467,27 @@ export default function MemberDashboard() {
                   </p>
                 )}
                 </div>
+              </div>
+            )}
+            {!network && (
+              <div className="network-tree-viewport flex min-h-[320px] items-center justify-center rounded-xl bg-slate-50/70 p-6">
+                {networkError ? (
+                  <p role="alert" className="text-sm text-red-600">{networkError}</p>
+                ) : (
+                  <div
+                    role="status"
+                    aria-label="Loading sponsor tree"
+                    className="flex items-center gap-4"
+                  >
+                    {Array.from({ length: 4 }, (_, index) => (
+                      <div
+                        key={index}
+                        aria-hidden="true"
+                        className="h-24 w-24 shrink-0 animate-pulse rounded-full bg-slate-200 sm:h-32 sm:w-32"
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </Card>
@@ -440,7 +520,9 @@ export default function MemberDashboard() {
                   Gross commission
                 </p>
                 <p className="mt-2 text-xl font-bold text-navy">
-                  {formatINR(commissionTotals.gross)}
+                  {commissionsLoading ? (
+                    <span aria-hidden="true" className="block h-7 w-32 animate-pulse rounded bg-slate-200" />
+                  ) : formatINR(commissionTotals.gross)}
                 </p>
                 <p className="mt-1 text-xs text-charcoal/55">Before TDS deduction</p>
               </div>
@@ -449,7 +531,9 @@ export default function MemberDashboard() {
                   TDS deducted
                 </p>
                 <p className="mt-2 text-xl font-bold text-amber-900">
-                  {formatINR(commissionTotals.tds)}
+                  {commissionsLoading ? (
+                    <span aria-hidden="true" className="block h-7 w-32 animate-pulse rounded bg-amber-200" />
+                  ) : formatINR(commissionTotals.tds)}
                 </p>
                 <p className="mt-1 text-xs text-amber-800/70">Tax withheld at source</p>
               </div>
@@ -457,7 +541,11 @@ export default function MemberDashboard() {
                 <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
                   Net payable
                 </p>
-                <p className="mt-2 text-xl font-bold">{formatINR(commissionTotals.net)}</p>
+                <p className="mt-2 text-xl font-bold">
+                  {commissionsLoading ? (
+                    <span aria-hidden="true" className="block h-7 w-32 animate-pulse rounded bg-white/30" />
+                  ) : formatINR(commissionTotals.net)}
+                </p>
                 <p className="mt-1 text-xs text-white/70">After TDS deduction</p>
               </div>
             </div>
@@ -465,10 +553,13 @@ export default function MemberDashboard() {
               <div className="flex items-center gap-2">
                 <h4 className="text-sm font-semibold text-navy">Commission history</h4>
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-charcoal/65">
-                  {commissionSearch.trim()
-                    ? `${matchingCommissions.length} of ${commissions.length}`
-                    : commissions.length}{" "}
-                  {commissions.length === 1 ? "record" : "records"}
+                  {commissionsLoading
+                    ? "Loading"
+                    : `${commissionSearch.trim()
+                        ? `${matchingCommissions.length} of ${commissions.length}`
+                        : commissions.length} ${
+                        commissions.length === 1 ? "record" : "records"
+                      }`}
                 </span>
               </div>
               <label className="relative block w-full sm:max-w-xs">
@@ -492,7 +583,10 @@ export default function MemberDashboard() {
               </label>
             </div>
             <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
-              <table className="w-full min-w-[980px] text-left text-sm">
+              <table
+                aria-busy={commissionsLoading}
+                className="w-full min-w-[980px] text-left text-sm"
+              >
                 <caption className="sr-only">Commission history and payment details</caption>
                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-charcoal/60">
                   <tr>
@@ -547,7 +641,25 @@ export default function MemberDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {commissions.length === 0 ? (
+                  {commissionsLoading ? (
+                    Array.from({ length: 5 }, (_, rowIndex) => (
+                      <tr key={`loading-${rowIndex}`} aria-hidden="true">
+                        {commissionHeaders.map((header, columnIndex) => (
+                          <td key={header.key} className="px-4 py-4">
+                            <span
+                              className={`block h-4 animate-pulse rounded bg-slate-200 ${
+                                columnIndex % 3 === 0
+                                  ? "w-2/3"
+                                  : columnIndex % 3 === 1
+                                    ? "w-5/6"
+                                    : "w-1/2"
+                              }`}
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  ) : commissions.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="px-4 py-12 text-center">
                         <p className="font-medium text-navy">No commissions yet</p>
