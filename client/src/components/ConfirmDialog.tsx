@@ -24,7 +24,7 @@ export default function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+      <div className="glass-surface w-full max-w-md rounded-2xl border border-white/70 p-6 shadow-xl">
         <h3 className="mb-3 text-lg font-bold text-navy">{title}</h3>
         <div className="mb-6 text-sm text-charcoal/80">{children}</div>
         <div className="flex justify-end gap-3">

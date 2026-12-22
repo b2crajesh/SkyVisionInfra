@@ -4,9 +4,120 @@ import { useAuth } from "../lib/auth-context";
 import AssociateAvatar from "./AssociateAvatar";
 import Button from "./ui/Button";
 
-interface NavItem {
+export type DashboardNavIcon =
+  | "dashboard"
+  | "network"
+  | "ledger"
+  | "sales-history"
+  | "commission-history"
+  | "profile"
+  | "associates"
+  | "add-associate"
+  | "sales"
+  | "add-sale"
+  | "reports"
+  | "settings";
+
+export interface DashboardNavItem {
   to: string;
   label: string;
+  icon: DashboardNavIcon;
+}
+
+const navIconPaths: Record<DashboardNavIcon, ReactNode> = {
+  dashboard: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  network: (
+    <>
+      <circle cx="12" cy="5" r="2.5" />
+      <circle cx="5" cy="18" r="2.5" />
+      <circle cx="19" cy="18" r="2.5" />
+      <path d="m10.8 7.2-4.5 8.6m6.9-8.6 4.5 8.6M7.5 18h9" />
+    </>
+  ),
+  ledger: (
+    <>
+      <path d="M6 3.5h9l4 4v13H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z" />
+      <path d="M14.5 3.5v4h4M8 12h8M8 16h8" />
+    </>
+  ),
+  "sales-history": (
+    <>
+      <path d="M4 19.5h16M5.5 16l4-4 3 2 6-7" />
+      <path d="M14.5 7H19v4.5" />
+    </>
+  ),
+  "commission-history": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 6.5v11m3-8H11a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9" />
+    </>
+  ),
+  profile: (
+    <>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </>
+  ),
+  associates: (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8m1 2.2a5 5 0 0 1 3.5 4.8" />
+    </>
+  ),
+  "add-associate": (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0m4-12v6m-3-3h6" />
+    </>
+  ),
+  sales: (
+    <>
+      <path d="M5 4.5h14v16l-3.5-2-3.5 2-3.5-2L5 20.5v-16Z" />
+      <path d="M8.5 9h7M8.5 13h7" />
+    </>
+  ),
+  "add-sale": (
+    <>
+      <path d="M4.5 4.5h11v15l-2.8-1.6L10 19.5l-2.8-1.6L4.5 19.5v-15Z" />
+      <path d="M8 9h4m-4 3h4m7-1v6m-3-3h6" />
+    </>
+  ),
+  reports: (
+    <>
+      <path d="M4 20V11h4v9m4 0V4h4v16m4 0v-6h-4" />
+      <path d="M3 20.5h18" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" />
+      <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" />
+    </>
+  ),
+};
+
+function NavIcon({ name }: { name: DashboardNavIcon }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5 shrink-0"
+    >
+      {navIconPaths[name]}
+    </svg>
+  );
 }
 
 export default function DashboardLayout({
@@ -16,7 +127,7 @@ export default function DashboardLayout({
 }: {
   children: ReactNode;
   title: string;
-  navItems: NavItem[];
+  navItems: DashboardNavItem[];
 }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -36,12 +147,13 @@ export default function DashboardLayout({
           end={item.to.endsWith("admin") || item.to.endsWith("member")}
           onClick={() => setMobileNavOpen(false)}
           className={({ isActive }) =>
-            `block rounded-xl px-3 py-2 text-sm font-medium ${
+            `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
               isActive ? "bg-gold text-white" : "text-white/80 hover:bg-white/10"
             }`
           }
         >
-          {item.label}
+          <NavIcon name={item.icon} />
+          <span>{item.label}</span>
         </NavLink>
       ))}
     </nav>
@@ -49,7 +161,7 @@ export default function DashboardLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-lightbg md:flex-row">
-      <aside className="hidden w-64 flex-col bg-navy text-white md:flex">
+      <aside className="hidden w-64 flex-col border-r border-white/10 bg-navy/90 text-white shadow-xl backdrop-blur-2xl md:flex">
         <div className="flex flex-col items-start gap-2 border-b border-white/10 px-6 py-5">
           <img
             src="/sky-vision-logo.png"
@@ -70,7 +182,7 @@ export default function DashboardLayout({
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="relative flex h-full w-64 max-w-[85vw] flex-col overflow-y-auto bg-navy text-white">
+          <aside className="relative flex h-full w-64 max-w-[85vw] flex-col overflow-y-auto border-r border-white/10 bg-navy/90 text-white shadow-2xl backdrop-blur-2xl">
             <div className="flex items-center justify-between gap-2 border-b border-white/10 px-6 py-5">
               <div className="flex flex-col items-start gap-2">
                 <img
@@ -98,7 +210,7 @@ export default function DashboardLayout({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
-        <header className="flex items-center justify-between gap-2 bg-white px-4 py-3 shadow-soft md:px-8">
+        <header className="glass-surface flex items-center justify-between gap-2 border-x-0 border-t-0 px-4 py-3 shadow-soft md:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"

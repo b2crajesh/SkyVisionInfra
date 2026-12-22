@@ -1,4 +1,10 @@
-export const memberNavItems = [
-  { to: "/member", label: "Dashboard" },
-  { to: "/member/profile", label: "My Profile" },
+import type { DashboardNavItem } from "../../components/DashboardLayout";
+
+export const memberNavItems: DashboardNavItem[] = [
+  { to: "/member", label: "Dashboard", icon: "dashboard" },
+  { to: "/member/network", label: "My Network", icon: "network" },
+  { to: "/member/ledger", label: "My Ledger", icon: "ledger" },
+  { to: "/member/sales-history", label: "Sales History", icon: "sales-history" },
+  { to: "/member/commission-history", label: "Commission History", icon: "commission-history" },
+  { to: "/member/profile", label: "My Profile", icon: "profile" },
 ];

@@ -71,6 +71,36 @@ export interface DashboardSummary {
     salesCount: number;
     salesAmount: string;
   };
+  monthlyRankings: {
+    newAssociatesSponsored: DashboardLeaderboardEntry[];
+    topSales: DashboardLeaderboardEntry[];
+    topNetCommissions: DashboardLeaderboardEntry[];
+  };
+}
+
+export interface DashboardLeaderboardEntry {
+  id: string;
+  name: string;
+  memberCode: string;
+  rankName: string | null;
+  value: string;
+  count: number;
+}
+
+export interface MemberPerformanceSummary {
+  month: string;
+  sales: {
+    totalAmount: string;
+    totalCount: number;
+    monthAmount: string;
+    monthCount: number;
+  };
+  commissions: {
+    totalNetAmount: string;
+    totalCount: number;
+    monthNetAmount: string;
+    monthCount: number;
+  };
 }
 
 export interface SponsorOption {

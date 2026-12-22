@@ -31,7 +31,7 @@ export default function DataTable<T>({
   emptyMessage = "No records found.",
 }: DataTableProps<T>) {
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="glass-table w-full overflow-x-auto rounded-xl border border-white/70 shadow-sm">
       <table aria-busy={loading} className="w-full min-w-[640px] text-left text-sm">
         <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-charcoal/60">
           <tr>

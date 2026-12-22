@@ -30,6 +30,10 @@ import AdminReports from "./pages/admin/Reports";
 import AdminSettings from "./pages/admin/Settings";
 
 import MemberDashboard from "./pages/member/Dashboard";
+import MemberNetwork from "./pages/member/MyNetwork";
+import MemberLedger from "./pages/member/Ledger";
+import MemberSalesHistory from "./pages/member/SalesHistory";
+import MemberCommissionHistory from "./pages/member/CommissionHistory";
 import MemberProfile from "./pages/member/Profile";
 
 export default function AppRouter() {
@@ -139,6 +143,38 @@ export default function AppRouter() {
         element={
           <ProtectedRoute role="member">
             <MemberProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/member/network"
+        element={
+          <ProtectedRoute role="member">
+            <MemberNetwork />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/member/ledger"
+        element={
+          <ProtectedRoute role="member">
+            <MemberLedger />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/member/sales-history"
+        element={
+          <ProtectedRoute role="member">
+            <MemberSalesHistory />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/member/commission-history"
+        element={
+          <ProtectedRoute role="member">
+            <MemberCommissionHistory />
           </ProtectedRoute>
         }
       />

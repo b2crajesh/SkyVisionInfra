@@ -156,7 +156,7 @@ export async function getMyMember(req: Request, res: Response, next: NextFunctio
     }
     const member = await prisma.member.findUnique({
       where: { id: req.user.memberId },
-      include: memberDetailInclude,
+      include: memberInclude,
     });
     if (!member) {
       throw new ApiError(404, "Associate not found");

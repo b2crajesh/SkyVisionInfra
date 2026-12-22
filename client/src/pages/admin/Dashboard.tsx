@@ -4,7 +4,7 @@ import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
 import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
-import type { DashboardSummary } from "../../lib/types";
+import type { DashboardLeaderboardEntry, DashboardSummary } from "../../lib/types";
 import { formatDate } from "../../lib/format";
 
 function formatMonth(month: string): string {
@@ -132,6 +132,60 @@ function getInitials(name: string): string {
   );
 }
 
+function MonthlyLeaderboard({
+  title,
+  entries,
+  metricLabel,
+  formatValue,
+}: {
+  title: string;
+  entries: DashboardLeaderboardEntry[];
+  metricLabel: (count: number) => string;
+  formatValue: (value: string) => string;
+}) {
+  return (
+    <Card>
+      <h3 className="text-sm font-semibold text-navy">{title}</h3>
+      {entries.length === 0 ? (
+        <p className="mt-4 rounded-xl bg-slate-50 px-3 py-6 text-center text-xs text-charcoal/55">
+          No activity recorded this month.
+        </p>
+      ) : (
+        <ol className="mt-3 space-y-2">
+          {entries.map((entry, index) => (
+            <li key={entry.id}>
+              <Link
+                to={`/admin/members/${entry.id}`}
+                className="flex items-center gap-3 rounded-xl border border-slate-100/80 px-3 py-2.5 transition hover:border-gold/30 hover:bg-lightbg/70"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold/10 text-xs font-bold text-gold">
+                  {index + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold text-navy">
+                    {entry.name}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[11px] text-charcoal/55">
+                    {entry.memberCode} · {entry.rankName ?? "Associate"}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-xs font-bold tabular-nums text-navy">
+                    {formatValue(entry.value)}
+                  </span>
+                  <span className="mt-0.5 block text-[10px] text-charcoal/55">
+                    {metricLabel(entry.count)}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  );
+}
+
 function DashboardLoadingState() {
   const bar = "animate-pulse rounded bg-slate-200";
   return (
@@ -159,6 +213,16 @@ function DashboardLoadingState() {
             </Card>
           ))}
         </div>
+      </section>
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {Array.from({ length: 3 }, (_, index) => (
+          <Card key={index} className="space-y-3">
+            <div className={`${bar} h-5 w-2/3`} />
+            {Array.from({ length: 5 }, (_, rowIndex) => (
+              <div key={rowIndex} className={`${bar} h-12 w-full`} />
+            ))}
+          </Card>
+        ))}
       </section>
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="space-y-4 xl:col-span-2">
@@ -296,6 +360,49 @@ export default function Dashboard() {
                 } registered this month`}
                 symbol="M"
                 tone="blue"
+              />
+            </div>
+          </section>
+
+          <section aria-label="Top performing associates">
+            <div className="mb-3">
+              <h2 className="text-base font-semibold text-navy">Top performers</h2>
+              <p className="mt-1 text-xs text-charcoal/55">
+                Associate rankings for {formatMonth(summary.currentMonthActivity.month)}
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <MonthlyLeaderboard
+                title="New associates sponsored"
+                entries={summary.monthlyRankings.newAssociatesSponsored}
+                formatValue={(value) => `${Number(value).toLocaleString("en-IN")} new`}
+                metricLabel={(count) => `${count} ${count === 1 ? "associate" : "associates"}`}
+              />
+              <MonthlyLeaderboard
+                title="Top sales"
+                entries={summary.monthlyRankings.topSales}
+                formatValue={(value) =>
+                  Number(value).toLocaleString("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                    maximumFractionDigits: 0,
+                  })
+                }
+                metricLabel={(count) => `${count} ${count === 1 ? "sale" : "sales"}`}
+              />
+              <MonthlyLeaderboard
+                title="Top net commissions"
+                entries={summary.monthlyRankings.topNetCommissions}
+                formatValue={(value) =>
+                  Number(value).toLocaleString("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                    maximumFractionDigits: 0,
+                  })
+                }
+                metricLabel={(count) =>
+                  `${count} ${count === 1 ? "commission" : "commissions"}`
+                }
               />
             </div>
           </section>

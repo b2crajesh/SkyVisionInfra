@@ -1,9 +1,11 @@
-export const adminNavItems = [
-  { to: "/admin", label: "Dashboard" },
-  { to: "/admin/members", label: "Associates" },
-  { to: "/admin/members/new", label: "Add Associate" },
-  { to: "/admin/sales", label: "Sales" },
-  { to: "/admin/sales/new", label: "Add Sale" },
-  { to: "/admin/reports", label: "Reports" },
-  { to: "/admin/settings", label: "Settings" },
+import type { DashboardNavItem } from "../../components/DashboardLayout";
+
+export const adminNavItems: DashboardNavItem[] = [
+  { to: "/admin", label: "Dashboard", icon: "dashboard" },
+  { to: "/admin/members", label: "Associates", icon: "associates" },
+  { to: "/admin/members/new", label: "Add Associate", icon: "add-associate" },
+  { to: "/admin/sales", label: "Sales", icon: "sales" },
+  { to: "/admin/sales/new", label: "Add Sale", icon: "add-sale" },
+  { to: "/admin/reports", label: "Reports", icon: "reports" },
+  { to: "/admin/settings", label: "Settings", icon: "settings" },
 ];

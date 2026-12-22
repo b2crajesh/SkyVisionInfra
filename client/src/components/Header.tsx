@@ -26,7 +26,7 @@ export default function Header() {
   const dashboardPath = user?.role === "admin" ? "/admin" : "/member";
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 shadow-soft backdrop-blur-lg">
+    <header className="glass-surface sticky top-0 z-50 border-x-0 border-t-0 shadow-soft">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <Link to="/" aria-label="Sky Vision Infra home" className="flex shrink-0 items-center">
           <img
@@ -87,7 +87,7 @@ export default function Header() {
       </div>
 
       {open && (
-        <div className="border-t border-slate-100 bg-white px-4 py-4 lg:hidden">
+        <div className="border-t border-white/50 bg-white/60 px-4 py-4 backdrop-blur-xl lg:hidden">
           <nav className="flex flex-col gap-3">
             {navLinks.map((link) => (
               <NavLink

@@ -9,9 +9,11 @@ import { useToast } from "./ToastProvider";
 export default function ChangePasswordCard({
   onSuccess,
   forced,
+  layout = "stacked",
 }: {
   onSuccess?: () => void;
   forced?: boolean;
+  layout?: "stacked" | "inline";
 }) {
   const { toast } = useToast();
   const [currentPassword, setCurrentPassword] = useState("");
@@ -50,8 +52,43 @@ export default function ChangePasswordCard({
     }
   };
 
+  const fields = (
+    <>
+      <FormField
+        label="Current Password"
+        type="password"
+        autoComplete="current-password"
+        value={currentPassword}
+        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
+        onChange={(e) => setCurrentPassword(e.target.value)}
+      />
+      <FormField
+        label="New Password"
+        type="password"
+        autoComplete="new-password"
+        value={newPassword}
+        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
+        onChange={(e) => setNewPassword(e.target.value)}
+      />
+      <FormField
+        label="Confirm New Password"
+        type="password"
+        autoComplete="new-password"
+        value={confirmPassword}
+        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
+        onChange={(e) => setConfirmPassword(e.target.value)}
+      />
+    </>
+  );
+
+  const submitButton = (
+    <Button type="submit" disabled={submitting} className="w-full">
+      {submitting ? "Updating..." : "Update Password"}
+    </Button>
+  );
+
   return (
-    <Card className="h-full max-w-lg">
+    <Card className={`h-full ${layout === "inline" ? "max-w-none" : "max-w-lg"}`}>
       <div className="mb-5 flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold/10 text-gold">
           <svg
@@ -88,36 +125,25 @@ export default function ChangePasswordCard({
         </p>
       )}
       <form onSubmit={handleSubmit} noValidate>
-        <FormField
-          label="Current Password"
-          type="password"
-          autoComplete="current-password"
-          value={currentPassword}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
-          onChange={(e) => setCurrentPassword(e.target.value)}
-        />
-        <FormField
-          label="New Password"
-          type="password"
-          autoComplete="new-password"
-          value={newPassword}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
-          onChange={(e) => setNewPassword(e.target.value)}
-        />
-        <FormField
-          label="Confirm New Password"
-          type="password"
-          autoComplete="new-password"
-          value={confirmPassword}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
-          onChange={(e) => setConfirmPassword(e.target.value)}
-        />
-        <p className="-mt-1 mb-4 text-xs text-charcoal/55">
-          Use at least 8 characters. Your new password must match the confirmation.
-        </p>
-        <Button type="submit" disabled={submitting} className="w-full">
-          {submitting ? "Updating..." : "Update Password"}
-        </Button>
+        {layout === "inline" ? (
+          <>
+            <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2 lg:grid-cols-4">
+              {fields}
+              <div className="flex items-end pb-4">{submitButton}</div>
+            </div>
+            <p className="text-xs text-charcoal/55">
+              Use at least 8 characters. Your new password must match the confirmation.
+            </p>
+          </>
+        ) : (
+          <>
+            {fields}
+            <p className="-mt-1 mb-4 text-xs text-charcoal/55">
+              Use at least 8 characters. Your new password must match the confirmation.
+            </p>
+            {submitButton}
+          </>
+        )}
       </form>
     </Card>
   );

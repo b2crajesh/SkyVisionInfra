@@ -7,6 +7,7 @@ interface MemberProfilePhotoProps {
   hasPhoto?: boolean;
   initials: string;
   onUploaded: () => void;
+  stretchToPanel?: boolean;
 }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -17,6 +18,7 @@ export default function MemberProfilePhoto({
   hasPhoto = false,
   initials,
   onUploaded,
+  stretchToPanel = false,
 }: MemberProfilePhotoProps) {
   const [photoUrl, setPhotoUrl] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
@@ -79,20 +81,38 @@ export default function MemberProfilePhoto({
   };
 
   return (
-    <div className="flex shrink-0 flex-col items-center gap-1.5">
-      <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-white/40 bg-white/10 text-lg font-bold tracking-wide text-white shadow-soft">
+    <div
+      className={
+        stretchToPanel
+          ? "absolute inset-0"
+          : "flex shrink-0 flex-col items-center gap-1.5"
+      }
+    >
+      <div
+        className={`flex items-center justify-center overflow-hidden rounded-md border-2 border-white/40 bg-white/10 text-2xl font-bold tracking-wide text-white shadow-soft ${
+          stretchToPanel
+            ? "absolute inset-0 rounded-none border-0 bg-slate-900/20 text-5xl shadow-none"
+            : "h-[180px] w-[140px]"
+        }`}
+      >
         {photoUrl && !imageFailed ? (
           <img
             src={photoUrl}
-            alt="Associate profile"
-            className="h-full w-full object-cover"
+            alt="Associate profile photo"
+            className="h-full w-full object-cover object-center"
             onError={() => setImageFailed(true)}
           />
         ) : (
           initials
         )}
       </div>
-      <label className="cursor-pointer text-xs font-medium text-white/85 underline underline-offset-2 hover:text-white">
+      <label
+        className={`cursor-pointer font-medium text-white hover:text-white ${
+          stretchToPanel
+            ? "absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/30 bg-navy/75 px-4 py-2 text-xs shadow-lg backdrop-blur transition-colors"
+            : "text-xs underline underline-offset-2"
+        }`}
+      >
         {uploading ? "Uploading..." : hasPhoto ? "Change photo" : "Add photo"}
         <input
           type="file"
@@ -103,7 +123,14 @@ export default function MemberProfilePhoto({
         />
       </label>
       {error && (
-        <p role="alert" className="max-w-40 text-center text-xs text-rose-100">
+        <p
+          role="alert"
+          className={`text-center text-xs text-rose-100 ${
+            stretchToPanel
+              ? "absolute bottom-14 left-1/2 z-10 w-max max-w-[90%] -translate-x-1/2 rounded bg-red-950/75 px-3 py-2"
+              : "max-w-40"
+          }`}
+        >
           {error}
         </p>
       )}
