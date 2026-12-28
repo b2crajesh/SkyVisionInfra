@@ -51,6 +51,7 @@ enum LedgerDirection {
 enum LedgerEntrySource {
   OPENING_BALANCE
   ADMIN_ADJUSTMENT
+  COMMISSION
 }
 
 model User {
@@ -203,21 +204,22 @@ model Sale {
 }
 
 model Commission {
-  id             String         @id @default(uuid())
-  type           CommissionType @default(JOINING)
+  id             String             @id @default(uuid())
+  type           CommissionType     @default(JOINING)
   memberId       String
-  member         Member         @relation("CommissionEarned", fields: [memberId], references: [id])
+  member         Member             @relation("CommissionEarned", fields: [memberId], references: [id])
   sourceMemberId String
-  sourceMember   Member         @relation("CommissionSource", fields: [sourceMemberId], references: [id])
+  sourceMember   Member             @relation("CommissionSource", fields: [sourceMemberId], references: [id])
   saleId         String?
-  sale           Sale?          @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  baseAmount     Decimal        @db.Decimal(14, 2)
-  percentage     Decimal        @db.Decimal(5, 2)
-  amount         Decimal        @db.Decimal(14, 2)
-  tdsPercentage  Decimal        @db.Decimal(5, 2)
-  tdsAmount      Decimal        @db.Decimal(14, 2)
-  netAmount      Decimal        @db.Decimal(14, 2)
-  createdAt      DateTime       @default(now())
+  sale           Sale?              @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  baseAmount     Decimal            @db.Decimal(14, 2)
+  percentage     Decimal            @db.Decimal(5, 2)
+  amount         Decimal            @db.Decimal(14, 2)
+  tdsPercentage  Decimal            @db.Decimal(5, 2)
+  tdsAmount      Decimal            @db.Decimal(14, 2)
+  netAmount      Decimal            @db.Decimal(14, 2)
+  createdAt      DateTime           @default(now())
+  ledgerEntry    MemberLedgerEntry?
 
   @@index([memberId])
   @@index([sourceMemberId])
@@ -228,6 +230,8 @@ model MemberLedgerEntry {
   id              String            @id @default(uuid())
   memberId        String
   member          Member            @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  commissionId    String?           @unique
+  commission      Commission?       @relation(fields: [commissionId], references: [id], onDelete: Cascade)
   createdByUserId String?
   createdBy       User?             @relation("LedgerEntryCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
   direction       LedgerDirection

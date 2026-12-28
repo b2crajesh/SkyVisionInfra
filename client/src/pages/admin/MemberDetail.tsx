@@ -94,8 +94,21 @@ export default function MemberDetail() {
   const [member, setMember] = useState<Member | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeActivity, setActiveActivity] = useState<"sales" | "commissions" | "ledger" | null>(
+    null
+  );
+  const [activityReload, setActivityReload] = useState(0);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState("");
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [salesPage, setSalesPage] = useState(1);
+  const [salesTotal, setSalesTotal] = useState(0);
+  const [salesTotalPages, setSalesTotalPages] = useState(1);
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [commissionTotals, setCommissionTotals] = useState({ gross: 0, tds: 0, net: 0 });
+  const [commissionPage, setCommissionPage] = useState(1);
+  const [commissionTotal, setCommissionTotal] = useState(0);
+  const [commissionTotalPages, setCommissionTotalPages] = useState(1);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -112,37 +125,79 @@ export default function MemberDetail() {
     };
   } | null>(null);
 
-  const loadMember = () => {
-    if (!id) return;
-    setLoading(true);
-    api
-      .get<{ member: Member }>(`/members/${id}`)
-      .then(({ data }) => setMember(data.member))
-      .catch(() => setError("Unable to load associate details."))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(loadMember, [id]);
-
   useEffect(() => {
     if (!id) return;
+    let active = true;
+    setLoading(true);
+    setError("");
+    setMember(null);
+    setActiveActivity(null);
+    setSales([]);
+    setSalesPage(1);
+    setSalesTotal(0);
+    setSalesTotalPages(1);
+    setCommissions([]);
+    setCommissionPage(1);
+    setCommissionTotal(0);
+    setCommissionTotalPages(1);
     api
-      .get<{
-        commissions: Commission[];
-        totalGrossAmount: string;
-        totalTdsAmount: string;
-        totalNetAmount: string;
-      }>("/commissions", { params: { memberId: id } })
-      .then(({ data }) => {
-        setCommissions(data.commissions);
-        setCommissionTotals({
-          gross: Number(data.totalGrossAmount),
-          tds: Number(data.totalTdsAmount),
-          net: Number(data.totalNetAmount),
-        });
-      })
-      .catch(() => {});
+      .get<{ member: Member }>(`/members/${id}`)
+      .then(({ data }) => active && setMember(data.member))
+      .catch(() => active && setError("Unable to load associate details."))
+      .finally(() => active && setLoading(false));
+
+    return () => {
+      active = false;
+    };
   }, [id]);
+
+  useEffect(() => {
+    if (!id || !activeActivity || activeActivity === "ledger") return;
+    let active = true;
+    setActivityLoading(true);
+    setActivityError("");
+
+    const request =
+      activeActivity === "sales"
+        ? api.get<{
+            sales: Sale[];
+            pagination: { total: number; totalPages: number };
+          }>("/sales", {
+            params: { memberId: id, page: salesPage, pageSize: 100 },
+          }).then(({ data }) => {
+            if (!active) return;
+            setSales(data.sales);
+            setSalesTotal(data.pagination.total);
+            setSalesTotalPages(data.pagination.totalPages);
+          })
+        : api.get<{
+            commissions: Commission[];
+            totalGrossAmount: string;
+            totalTdsAmount: string;
+            totalNetAmount: string;
+            pagination: { total: number; totalPages: number };
+          }>("/commissions", {
+            params: { memberId: id, page: commissionPage, pageSize: 100 },
+          }).then(({ data }) => {
+            if (!active) return;
+            setCommissions(data.commissions);
+            setCommissionTotals({
+              gross: Number(data.totalGrossAmount),
+              tds: Number(data.totalTdsAmount),
+              net: Number(data.totalNetAmount),
+            });
+            setCommissionTotal(data.pagination.total);
+            setCommissionTotalPages(data.pagination.totalPages);
+          });
+
+    request
+      .catch(() => active && setActivityError(`Unable to load ${activeActivity} details.`))
+      .finally(() => active && setActivityLoading(false));
+
+    return () => {
+      active = false;
+    };
+  }, [id, activeActivity, activityReload, salesPage, commissionPage]);
 
   const handleDelete = async () => {
     if (!id) return;
@@ -202,7 +257,7 @@ export default function MemberDetail() {
         </p>
         <h1 className="text-2xl font-bold text-navy">Associate details</h1>
         <p className="mt-1 text-sm text-charcoal/60">
-          Associate information, sales activity, and sponsor commissions.
+          Associate information with sales, commissions, and ledger activity loaded when requested.
         </p>
       </div>
       {loading && <LoadingSpinner label="Loading associate details..." className="my-4" />}
@@ -323,67 +378,196 @@ export default function MemberDetail() {
             </div>
           </Card>
 
-          <MemberLedgerPanel endpoint={`/members/${id}/ledger`} allowAdjust />
+          <section aria-label="Associate activity">
+            <div role="tablist" aria-label="Associate activity details" className="mb-4 flex flex-wrap gap-2">
+              {([
+                ["sales", "Sales history"],
+                ["commissions", "Commissions"],
+                ["ledger", "Ledger"],
+              ] as const).map(([tab, label]) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  id={`associate-${tab}-tab`}
+                  aria-selected={activeActivity === tab}
+                  aria-controls={`associate-${tab}-panel`}
+                  onClick={() => setActiveActivity(tab)}
+                  className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
+                    activeActivity === tab
+                      ? "border-gold bg-gold/10 text-navy"
+                      : "border-slate-200 bg-white text-charcoal/70 hover:border-gold/50"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-          <Card>
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-semibold text-navy">Sales history</h3>
-                <p className="mt-1 text-xs text-charcoal/55">
-                  Sales attributed to this associate
-                </p>
-              </div>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-charcoal/65">
-                {member.sales?.length ?? 0} records
-              </span>
-            </div>
-            <DataTable
-              columns={saleColumns}
-              rows={member.sales ?? []}
-              rowKey={(s) => s.id}
-              emptyMessage="No sales recorded for this associate."
-            />
-          </Card>
+            {activeActivity === null && (
+              <p className="rounded-xl border border-dashed border-slate-300 bg-white/70 px-4 py-6 text-center text-sm text-charcoal/60">
+                Select a section to load its activity.
+              </p>
+            )}
 
-          <Card>
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h3 className="text-base font-semibold text-navy">Sponsor commissions</h3>
-                <p className="mt-1 text-xs text-charcoal/55">
-                  Earnings generated from sponsored associates
-                </p>
+            {activeActivity === "sales" && (
+              <Card id="associate-sales-panel" role="tabpanel" aria-labelledby="associate-sales-tab">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-semibold text-navy">Sales history</h3>
+                    <p className="mt-1 text-xs text-charcoal/55">Sales attributed to this associate</p>
+                  </div>
+                  {!activityLoading && !activityError && (
+                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-charcoal/65">
+                      {salesTotal} records
+                    </span>
+                  )}
+                </div>
+                {activityLoading ? (
+                  <LoadingSpinner label="Loading sales..." className="my-6" />
+                ) : activityError ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p role="alert" className="text-sm text-red-600">{activityError}</p>
+                    <Button variant="outline" onClick={() => setActivityReload((count) => count + 1)}>
+                      Retry
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <DataTable
+                      columns={saleColumns}
+                      rows={sales}
+                      rowKey={(sale) => sale.id}
+                      emptyMessage="No sales recorded for this associate."
+                    />
+                    {salesTotalPages > 1 && (
+                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
+                        <span className="text-sm text-charcoal/60">
+                          Page {salesPage} of {salesTotalPages}
+                        </span>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            className="px-3 py-2"
+                            disabled={salesPage <= 1 || activityLoading}
+                            onClick={() => setSalesPage((current) => current - 1)}
+                          >
+                            Previous
+                          </Button>
+                          <Button
+                            variant="outline"
+                            className="px-3 py-2"
+                            disabled={salesPage >= salesTotalPages || activityLoading}
+                            onClick={() => setSalesPage((current) => current + 1)}
+                          >
+                            Next
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </Card>
+            )}
+
+            {activeActivity === "commissions" && (
+              <Card
+                id="associate-commissions-panel"
+                role="tabpanel"
+                aria-labelledby="associate-commissions-tab"
+              >
+                <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h3 className="text-base font-semibold text-navy">Sponsor commissions</h3>
+                    <p className="mt-1 text-xs text-charcoal/55">
+                      Earnings generated from sponsored associates
+                    </p>
+                  </div>
+                  {!activityLoading && !activityError && (
+                    <span className="rounded-full bg-gold/10 px-2.5 py-1 text-xs font-medium text-navy">
+                      {commissionTotal} records
+                    </span>
+                  )}
+                </div>
+                {activityLoading ? (
+                  <LoadingSpinner label="Loading commissions..." className="my-6" />
+                ) : activityError ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p role="alert" className="text-sm text-red-600">{activityError}</p>
+                    <Button variant="outline" onClick={() => setActivityReload((count) => count + 1)}>
+                      Retry
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/55">
+                          Gross commission
+                        </p>
+                        <p className="mt-1.5 text-lg font-bold text-navy">
+                          {formatINR(commissionTotals.gross)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800/70">
+                          TDS deducted
+                        </p>
+                        <p className="mt-1.5 text-lg font-bold text-amber-900">
+                          {formatINR(commissionTotals.tds)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800/70">
+                          Net payable
+                        </p>
+                        <p className="mt-1.5 text-lg font-bold text-emerald-900">
+                          {formatINR(commissionTotals.net)}
+                        </p>
+                      </div>
+                    </div>
+                    <DataTable
+                      columns={commissionColumns}
+                      rows={commissions}
+                      rowKey={(commission) => commission.id}
+                      emptyMessage="No commissions earned by this associate."
+                    />
+                    {commissionTotalPages > 1 && (
+                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
+                        <span className="text-sm text-charcoal/60">
+                          Page {commissionPage} of {commissionTotalPages}
+                        </span>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            className="px-3 py-2"
+                            disabled={commissionPage <= 1 || activityLoading}
+                            onClick={() => setCommissionPage((current) => current - 1)}
+                          >
+                            Previous
+                          </Button>
+                          <Button
+                            variant="outline"
+                            className="px-3 py-2"
+                            disabled={commissionPage >= commissionTotalPages || activityLoading}
+                            onClick={() => setCommissionPage((current) => current + 1)}
+                          >
+                            Next
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </Card>
+            )}
+
+            {activeActivity === "ledger" && (
+              <div id="associate-ledger-panel" role="tabpanel" aria-labelledby="associate-ledger-tab">
+                <MemberLedgerPanel endpoint={`/members/${id}/ledger`} allowAdjust />
               </div>
-              <span className="rounded-full bg-gold/10 px-2.5 py-1 text-xs font-medium text-navy">
-                {commissions.length} records
-              </span>
-            </div>
-            <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/55">
-                  Gross commission
-                </p>
-                <p className="mt-1.5 text-lg font-bold text-navy">{formatINR(commissionTotals.gross)}</p>
-              </div>
-              <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800/70">
-                  TDS deducted
-                </p>
-                <p className="mt-1.5 text-lg font-bold text-amber-900">{formatINR(commissionTotals.tds)}</p>
-              </div>
-              <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800/70">
-                  Net payable
-                </p>
-                <p className="mt-1.5 text-lg font-bold text-emerald-900">{formatINR(commissionTotals.net)}</p>
-              </div>
-            </div>
-            <DataTable
-              columns={commissionColumns}
-              rows={commissions}
-              rowKey={(c) => c.id}
-              emptyMessage="No commissions earned by this associate."
-            />
-          </Card>
+            )}
+          </section>
         </div>
       )}
 

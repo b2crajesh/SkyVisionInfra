@@ -4,6 +4,7 @@ import { prisma } from "../utils/prisma";
 import { ApiError } from "../middleware/errorHandler";
 import { CreateSaleInput, UpdateSaleInput } from "../validators/sale.validators";
 import { calculateCommissionAmount, calculateCommissionBreakdown } from "../services/commission";
+import { syncCommissionLedgerEntry } from "../services/commissionLedger";
 
 type RankedMember = Prisma.MemberGetPayload<{ include: { rank: true } }>;
 
@@ -45,8 +46,13 @@ async function createDifferentialCommissions(
       : null;
   }
 
-  if (commissions.length > 0) {
-    await tx.commission.createMany({ data: commissions });
+  for (const commissionData of commissions) {
+    const commission = await tx.commission.create({ data: commissionData });
+    await syncCommissionLedgerEntry(
+      tx,
+      commission,
+      `Sale commission from associate ${seller.memberCode}`
+    );
   }
 }
 

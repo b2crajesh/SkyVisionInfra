@@ -23,6 +23,7 @@ import { generateTempPassword } from "../utils/password";
 import { hashPassword } from "../utils/hash";
 import { sendMemberCredentialsWhatsApp } from "../services/whatsapp";
 import { sendMemberCredentialsEmail } from "../services/memberCredentialsEmail";
+import { syncCommissionLedgerEntry } from "../services/commissionLedger";
 import { createAssociateIdCardPdf } from "../services/associateIdCard";
 import { logError, logInfo, logWarning } from "../utils/logger";
 import {
@@ -295,7 +296,7 @@ export async function getMemberById(req: Request, res: Response, next: NextFunct
     const { id } = req.params;
     const member = await prisma.member.findUnique({
       where: { id },
-      include: memberDetailInclude,
+      include: memberInclude,
     });
     if (!member) {
       throw new ApiError(404, "Associate not found");
@@ -498,6 +499,13 @@ export async function updateMember(
     if (!existing) {
       throw new ApiError(404, "Associate not found");
     }
+    const bookingAmountChanged =
+      input.bookingAmount !== undefined &&
+      !new Prisma.Decimal(input.bookingAmount).equals(existing.bookingAmount);
+    const updatedByUserId = req.user?.id;
+    if (bookingAmountChanged && !updatedByUserId) {
+      throw new ApiError(401, "Not authenticated");
+    }
 
     const sponsorMemberId =
       input.sponsorMemberId !== undefined ? input.sponsorMemberId : existing.sponsorMemberId;
@@ -553,19 +561,53 @@ export async function updateMember(
         include: memberDetailInclude,
       });
 
-      if (input.bookingAmount !== undefined) {
+      if (bookingAmountChanged && input.bookingAmount !== undefined) {
+        const openingBalance = await tx.memberLedgerEntry.findFirst({
+          where: { memberId: id, source: "OPENING_BALANCE" },
+          orderBy: { createdAt: "asc" },
+          select: { id: true },
+        });
+        if (openingBalance) {
+          await tx.memberLedgerEntry.update({
+            where: { id: openingBalance.id },
+            data: { amount: input.bookingAmount },
+          });
+        } else {
+          await tx.memberLedgerEntry.create({
+            data: {
+              memberId: id,
+              createdByUserId: updatedByUserId,
+              direction: "CREDIT",
+              source: "OPENING_BALANCE",
+              amount: input.bookingAmount,
+              description: "Opening balance from booking amount",
+            },
+          });
+        }
+
         const commissionAmount = calculateCommissionAmount(
           input.bookingAmount,
           JOINING_COMMISSION_PERCENTAGE
         );
-        await tx.commission.updateMany({
+        const joiningCommissions = await tx.commission.findMany({
           where: { type: "JOINING", sourceMemberId: id },
-          data: {
-            baseAmount: input.bookingAmount,
-            percentage: JOINING_COMMISSION_PERCENTAGE,
-            ...calculateCommissionBreakdown(commissionAmount),
-          },
+          select: { id: true },
         });
+        for (const joiningCommission of joiningCommissions) {
+          const commission = await tx.commission.update({
+            where: { id: joiningCommission.id },
+            data: {
+              baseAmount: input.bookingAmount,
+              percentage: JOINING_COMMISSION_PERCENTAGE,
+              ...calculateCommissionBreakdown(commissionAmount),
+            },
+          });
+          await syncCommissionLedgerEntry(
+            tx,
+            commission,
+            `Joining commission from associate ${updatedMember.memberCode}`
+          );
+        }
       }
 
       return updatedMember;

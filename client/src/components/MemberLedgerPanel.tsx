@@ -8,7 +8,7 @@ import { api } from "../lib/api";
 import { formatDate } from "../lib/format";
 
 type LedgerDirection = "CREDIT" | "DEBIT";
-type LedgerSource = "OPENING_BALANCE" | "ADMIN_ADJUSTMENT";
+type LedgerSource = "OPENING_BALANCE" | "ADMIN_ADJUSTMENT" | "COMMISSION";
 
 interface LedgerEntry {
   id: string;
@@ -270,8 +270,8 @@ export default function MemberLedgerPanel({
             />
           </label>
           <p className="text-xs text-charcoal/55 sm:col-span-2">
-            Withdrawals may make the balance negative. Opening balance entries are protected;
-            admin adjustments can be edited or deleted.
+            Withdrawals may make the balance negative. Opening balance and commission entries are
+            system-managed; admin adjustments can be edited or deleted.
           </p>
           <div className="sm:col-span-2 sm:justify-self-end">
             <Button type="submit" disabled={submitting}>
@@ -426,9 +426,11 @@ export default function MemberLedgerPanel({
                   }`}>
                     {entry.source === "OPENING_BALANCE"
                       ? "Opening credit"
-                      : entry.direction === "CREDIT"
-                        ? "Credit"
-                        : "Debit"}
+                      : entry.source === "COMMISSION"
+                        ? "Commission credit"
+                        : entry.direction === "CREDIT"
+                          ? "Credit"
+                          : "Debit"}
                   </td>
                   <td className="max-w-sm whitespace-pre-wrap px-4 py-3 text-charcoal/80">
                     {entry.description}

@@ -77,7 +77,11 @@ async function getLedger(
       createdAt: entry.createdAt.toISOString(),
       createdBy:
         entry.createdBy?.userId ??
-        (entry.source === "OPENING_BALANCE" ? "System opening balance" : "Admin account deleted"),
+        (entry.source === "OPENING_BALANCE"
+          ? "System opening balance"
+          : entry.source === "COMMISSION"
+            ? "System commission"
+            : "Admin account deleted"),
     })),
     totalCredits: creditTotal.toFixed(2),
     totalDebits: debitTotal.toFixed(2),
@@ -205,7 +209,7 @@ export async function updateMemberLedgerEntry(
       throw new ApiError(404, "Ledger entry not found");
     }
     if (existing.source !== "ADMIN_ADJUSTMENT") {
-      throw new ApiError(409, "Opening balance entries cannot be edited");
+      throw new ApiError(409, "Only admin adjustment entries can be edited");
     }
 
     const entry = await prisma.memberLedgerEntry.update({
@@ -248,7 +252,7 @@ export async function deleteMemberLedgerEntry(
       throw new ApiError(404, "Ledger entry not found");
     }
     if (existing.source !== "ADMIN_ADJUSTMENT") {
-      throw new ApiError(409, "Opening balance entries cannot be deleted");
+      throw new ApiError(409, "Only admin adjustment entries can be deleted");
     }
 
     await prisma.memberLedgerEntry.delete({

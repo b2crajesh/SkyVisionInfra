@@ -8,6 +8,7 @@ import { hashPassword } from "../utils/hash";
 import { generateTempPassword } from "../utils/password";
 import { sendMemberCredentialsEmail } from "./memberCredentialsEmail";
 import { sendMemberCredentialsWhatsApp } from "./whatsapp";
+import { syncCommissionLedgerEntry } from "./commissionLedger";
 
 const memberInclude = {
   rank: true,
@@ -142,7 +143,7 @@ export async function registerMember(
     });
 
     if (sponsor) {
-      await tx.commission.create({
+      const commission = await tx.commission.create({
         data: {
           type: "JOINING",
           memberId: sponsor.id,
@@ -154,6 +155,11 @@ export async function registerMember(
           ),
         },
       });
+      await syncCommissionLedgerEntry(
+        tx,
+        commission,
+        `Joining commission from associate ${member.memberCode}`
+      );
     }
 
     if (referral) {
