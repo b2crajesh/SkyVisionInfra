@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /member
+Disallow: /login
+Disallow: /forgot-admin-password
+Disallow: /reset-admin-password
+
+Sitemap: https://skyvisioninfra.com/sitemap.xml

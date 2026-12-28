@@ -41,10 +41,13 @@ import MemberSalesHistory from "./pages/member/SalesHistory";
 import MemberCommissionHistory from "./pages/member/CommissionHistory";
 import MemberProfile from "./pages/member/Profile";
 import { memberNavItems } from "./pages/member/memberNav";
+import Seo from "./components/Seo";
 
 export default function AppRouter() {
   return (
-    <Routes>
+    <>
+      <Seo />
+      <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/about" element={<About />} />
       <Route path="/services" element={<Services />} />
@@ -234,6 +237,7 @@ export default function AppRouter() {
       />
 
       <Route path="*" element={<Home />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }
