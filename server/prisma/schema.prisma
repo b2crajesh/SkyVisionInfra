@@ -140,6 +140,13 @@ model MemberReferral {
   name               String
   phone              String
   email              String?
+  address            String?
+  dateOfBirth        DateTime?
+  aadhaarNumber      String?
+  panNumber          String?
+  nomineeName        String?
+  relationship       Relationship?
+  profilePhotoKey    String?
   status             MemberReferralStatus @default(PENDING)
   consentConfirmedAt DateTime             @default(now())
   reviewNote         String?

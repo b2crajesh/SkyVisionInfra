@@ -7,24 +7,22 @@ import {
   serializeMember,
   serializeOwnMember,
 } from "../services/memberSerializer";
-import { generateNextMemberCode } from "../services/memberIdGenerator";
-import { generateTempPassword } from "../utils/password";
-import { hashPassword } from "../utils/hash";
+import {
+  createProfilePhotoUrl,
+  deleteProfilePhoto,
+  getProfilePhoto,
+} from "../services/profilePhotoStorage";
+import { uploadProfilePhoto } from "../services/profilePhotoUpload";
+import { registerMember } from "../services/memberRegistration";
 import {
   calculateCommissionAmount,
   calculateCommissionBreakdown,
   JOINING_COMMISSION_PERCENTAGE,
 } from "../services/commission";
+import { generateTempPassword } from "../utils/password";
+import { hashPassword } from "../utils/hash";
 import { sendMemberCredentialsWhatsApp } from "../services/whatsapp";
 import { sendMemberCredentialsEmail } from "../services/memberCredentialsEmail";
-import sharp from "sharp";
-import {
-  createProfilePhotoUrl,
-  deleteProfilePhoto,
-  getProfilePhoto,
-  storeProfilePhoto,
-  verifyProfilePhotoReadAccess,
-} from "../services/profilePhotoStorage";
 import { createAssociateIdCardPdf } from "../services/associateIdCard";
 import { logError, logInfo, logWarning } from "../utils/logger";
 import {
@@ -420,14 +418,6 @@ async function saveProfilePhoto(
   req: Request,
   res: Response
 ): Promise<void> {
-  const contentType = req.header("content-type")?.split(";")[0].trim().toLowerCase();
-  if (!contentType || !["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
-    throw new ApiError(415, "Choose a JPEG, PNG, or WebP image");
-  }
-  if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-    throw new ApiError(400, "The uploaded photo is empty or invalid");
-  }
-
   const member = await prisma.member.findUnique({
     where: { id: memberId },
     select: { id: true },
@@ -436,32 +426,13 @@ async function saveProfilePhoto(
     throw new ApiError(404, "Associate not found");
   }
 
-  let optimizedImage: Buffer;
-  try {
-    const metadata = await sharp(req.body, { limitInputPixels: 40_000_000 }).metadata();
-    if (!["jpeg", "png", "webp"].includes(metadata.format ?? "")) {
-      throw new ApiError(415, "Choose a JPEG, PNG, or WebP image");
-    }
-    optimizedImage = await sharp(req.body, { limitInputPixels: 40_000_000 })
-      .rotate()
-      .resize(512, 512, { fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer();
-  } catch (err) {
-    if (err instanceof ApiError) {
-      throw err;
-    }
-    throw new ApiError(400, "The uploaded file is not a valid image");
-  }
-
   const key = `member-photos/${memberId}/profile.webp`;
-  await storeProfilePhoto(key, optimizedImage);
-  await verifyProfilePhotoReadAccess(key);
+  const url = await uploadProfilePhoto(key, req.header("content-type"), req.body);
   await prisma.member.update({
     where: { id: memberId },
     data: { profilePhotoKey: key },
   });
-  res.json({ url: await createProfilePhotoUrl(key), hasProfilePhoto: true });
+  res.json({ url, hasProfilePhoto: true });
 }
 
 export async function uploadMyProfilePhoto(
@@ -502,140 +473,12 @@ export async function createMember(
     if (!createdByUserId) {
       throw new ApiError(401, "Not authenticated");
     }
-
-    const referral = input.referralRequestId
-      ? await prisma.memberReferral.findUnique({
-          where: { id: input.referralRequestId },
-          select: { id: true, status: true, referrerMemberId: true },
-        })
-      : null;
-    if (input.referralRequestId && (!referral || referral.status !== "APPROVED")) {
-      throw new ApiError(409, "The referral must be approved before member creation");
-    }
-    if (referral && input.sponsorMemberId !== referral.referrerMemberId) {
-      throw new ApiError(400, "The sponsor must match the approved referral");
-    }
-
-    const sponsor = input.sponsorMemberId
-      ? await prisma.member.findUnique({
-          where: { id: input.sponsorMemberId },
-          include: { rank: true },
-        })
-      : null;
-    if (input.sponsorMemberId) {
-      if (!sponsor || sponsor.status !== "ACTIVE") {
-        throw new ApiError(400, "The selected sponsor must be an existing active associate");
-      }
-    }
-
-    const rank = await prisma.rank.findUnique({ where: { id: input.rankId } });
-    if (!rank) {
-      throw new ApiError(400, "rankId does not reference an existing rank");
-    }
-    if (sponsor && rank.commissionPercentage > sponsor.rank.commissionPercentage) {
-      throw new ApiError(
-        400,
-        "An associate's rank cannot be higher than their sponsor's rank",
-        "RANK_HIERARCHY"
-      );
-    }
-
-    const tempPassword = generateTempPassword();
-    const passwordHash = await hashPassword(tempPassword);
-
-    const result = await prisma.$transaction(async (tx) => {
-      const memberCode = await generateNextMemberCode(tx);
-      const loginUserId = memberCode; // member logs in using their member code
-
-      const user = await tx.user.create({
-        data: {
-          userId: loginUserId,
-          passwordHash,
-          role: "MEMBER",
-          mustChangePassword: true,
-        },
-      });
-
-      const member = await tx.member.create({
-        data: {
-          userId: user.id,
-          memberCode,
-          name: input.name,
-          phone: input.phone,
-          email: input.email,
-          address: input.address,
-          dateOfBirth: new Date(input.dateOfBirth),
-          aadhaarNumber: input.aadhaarNumber,
-          panNumber: input.panNumber,
-          bookingAmount: input.bookingAmount,
-          nomineeName: input.nomineeName,
-          relationship: input.relationship,
-          rankId: input.rankId,
-          sponsorMemberId: input.sponsorMemberId ?? null,
-        },
-        include: memberInclude,
-      });
-
-      await tx.memberLedgerEntry.create({
-        data: {
-          memberId: member.id,
-          createdByUserId,
-          direction: "CREDIT",
-          source: "OPENING_BALANCE",
-          amount: input.bookingAmount,
-          description: "Opening balance from booking amount",
-        },
-      });
-
-      if (sponsor) {
-        await tx.commission.create({
-          data: {
-            type: "JOINING",
-            memberId: sponsor.id,
-            sourceMemberId: member.id,
-            baseAmount: input.bookingAmount,
-            percentage: JOINING_COMMISSION_PERCENTAGE,
-            ...calculateCommissionBreakdown(
-              calculateCommissionAmount(input.bookingAmount, JOINING_COMMISSION_PERCENTAGE)
-            ),
-          },
-        });
-      }
-
-      if (referral) {
-        const converted = await tx.memberReferral.updateMany({
-          where: {
-            id: referral.id,
-            status: "APPROVED",
-            referrerMemberId: referral.referrerMemberId,
-          },
-          data: { status: "CONVERTED", convertedMemberId: member.id },
-        });
-        if (converted.count !== 1) {
-          throw new ApiError(409, "The approved referral has already been used");
-        }
-      }
-
-      return { member, user };
-    });
-
-    const [email, whatsapp] = await Promise.all([
-      sendMemberCredentialsEmail(
-        result.member.email,
-        result.member.name,
-        result.user.userId,
-        tempPassword
-      ),
-      sendMemberCredentialsWhatsApp(result.member.phone, result.user.userId, tempPassword),
-    ]);
+    const result = await registerMember(input, createdByUserId);
 
     res.status(201).json({
       member: serializeMember(result.member, result.user.userId),
-      credentials: {
-        userId: result.user.userId,
-        tempPassword,
-      },
-      delivery: { email, whatsapp },
+      credentials: result.credentials,
+      delivery: result.delivery,
     });
   } catch (err) {
     next(err);

@@ -39,9 +39,11 @@ import {
 import {
   createMyReferral,
   getPendingReferralCount,
+  getReferralPhoto,
   getMyReferrals,
   listReferralRequests,
   reviewReferral,
+  uploadMyReferralPhoto,
 } from "../controllers/referral.controller";
 import {
   createReferralSchema,
@@ -74,6 +76,13 @@ router.post(
   validate({ body: createReferralSchema }),
   createMyReferral
 );
+router.post(
+  "/me/referrals/:id/photo",
+  authorize("MEMBER"),
+  validate({ params: idParamSchema }),
+  parseProfilePhotoUpload,
+  uploadMyReferralPhoto
+);
 router.get("/me/network", authorize("MEMBER"), getMyNetwork);
 router.get("/me", authorize("MEMBER"), getMyMember);
 router.get("/me/photo", authorize("MEMBER"), getMyProfilePhoto);
@@ -104,6 +113,12 @@ router.get(
   authorize("ADMIN"),
   validate({ query: listReferralsQuerySchema }),
   listReferralRequests
+);
+router.get(
+  "/referrals/:id/photo",
+  authorize("ADMIN"),
+  validate({ params: idParamSchema }),
+  getReferralPhoto
 );
 router.patch(
   "/referrals/:id/review",

@@ -131,12 +131,25 @@ export interface MemberReferral {
   name: string;
   phone: string;
   email: string | null;
+  address?: string | null;
+  dateOfBirth?: string | null;
+  aadhaarNumber?: string | null;
+  panNumber?: string | null;
+  nomineeName?: string | null;
+  relationship?: string | null;
+  hasProfilePhoto?: boolean;
+  canAutoConvert?: boolean;
   status: MemberReferralStatus;
   reviewNote: string | null;
   reviewedAt: string | null;
   createdAt: string;
-  referrer: { id: string; name: string; memberCode: string };
-  convertedMember: { id: string; memberCode: string } | null;
+  referrer: {
+    id: string;
+    name: string;
+    memberCode: string;
+    rank?: { commissionPercentage: number };
+  };
+  convertedMember: { id: string; memberCode: string; hasProfilePhoto?: boolean } | null;
 }
 
 export interface Commission {

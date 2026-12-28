@@ -14,16 +14,29 @@ export interface MemberFormValues {
 }
 
 export type MemberFormErrors = Partial<Record<keyof MemberFormValues, string>>;
+export type ReferralFormValues = Pick<
+  MemberFormValues,
+  | "name"
+  | "phone"
+  | "email"
+  | "address"
+  | "dateOfBirth"
+  | "aadhaarNumber"
+  | "panNumber"
+  | "nomineeName"
+  | "relationship"
+>;
+export type ReferralFormErrors = Partial<Record<keyof ReferralFormValues, string>>;
 
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const AADHAAR_REGEX = /^[0-9]{12}$/;
 const PHONE_REGEX = /^[0-9]{10}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function validateMemberForm(
-  values: MemberFormValues
-): MemberFormErrors {
-  const errors: MemberFormErrors = {};
+function validatePersonalMemberFields(
+  values: ReferralFormValues
+): ReferralFormErrors {
+  const errors: ReferralFormErrors = {};
 
   if (!values.name.trim()) errors.name = "Name is required.";
 
@@ -55,6 +68,23 @@ export function validateMemberForm(
     errors.panNumber = "PAN must match the format ABCDE1234F.";
   }
 
+  if (!values.nomineeName.trim()) {
+    errors.nomineeName = "Nominee name is required.";
+  }
+
+  if (!values.relationship.trim()) {
+    errors.relationship = "Relationship with nominee is required.";
+  }
+
+  return errors;
+}
+
+export function validateReferralForm(values: ReferralFormValues): ReferralFormErrors {
+  return validatePersonalMemberFields(values);
+}
+
+export function validateMemberForm(values: MemberFormValues): MemberFormErrors {
+  const errors: MemberFormErrors = validatePersonalMemberFields(values);
   const bookingAmount = Number(values.bookingAmount);
   if (
     values.bookingAmount.trim() === "" ||
@@ -62,14 +92,6 @@ export function validateMemberForm(
     bookingAmount < 0
   ) {
     errors.bookingAmount = "Booking amount must be a non-negative number.";
-  }
-
-  if (!values.nomineeName.trim()) {
-    errors.nomineeName = "Nominee name is required.";
-  }
-
-  if (!values.relationship.trim()) {
-    errors.relationship = "Relationship with nominee is required.";
   }
 
   if (!values.rankId) {
