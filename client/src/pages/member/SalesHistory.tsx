@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout";
 import DataTable, { type Column } from "../../components/DataTable";
 import Card from "../../components/ui/Card";
+import Button from "../../components/ui/Button";
 import { memberNavItems } from "./memberNav";
 import { api } from "../../lib/api";
 import type { Sale } from "../../lib/types";
 import { formatDate } from "../../lib/format";
 import { isDateInRange } from "../../lib/dateRange";
+import { formatAssociateReportIdentity, printReport } from "../../lib/printReport";
+import { useAuth } from "../../lib/auth-context";
 
 const saleColumns: Column<Sale>[] = [
   { key: "plotReference", header: "Plot Reference", render: (sale) => sale.plotReference },
@@ -25,6 +28,7 @@ const saleColumns: Column<Sale>[] = [
 ];
 
 export default function SalesHistory() {
+  const { user } = useAuth();
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -59,6 +63,49 @@ export default function SalesHistory() {
     [dateFrom, dateTo, hasInvalidDateRange, sales]
   );
 
+  const handlePrint = () => {
+    try {
+      printReport({
+        title: "Sales history",
+        subtitle: [
+          formatAssociateReportIdentity(user?.name, user?.memberCode),
+          dateFrom || dateTo
+            ? `Date range: ${dateFrom || "Beginning"} to ${dateTo || "Present"}`
+            : "All sales recorded for this associate",
+        ].join(" · "),
+        columns: [
+          { header: "Plot reference" },
+          { header: "Area (sq. ft.)", align: "right" },
+          { header: "Rate / sq. ft.", align: "right" },
+          { header: "Amount", align: "right" },
+          { header: "Sale date" },
+        ],
+        rows: filteredSales.map((sale) => [
+          sale.plotReference,
+          Number(sale.area).toLocaleString("en-IN"),
+          Number(sale.rate).toLocaleString("en-IN"),
+          Number(sale.amount).toLocaleString("en-IN"),
+          formatDate(sale.saleDate),
+        ]),
+        summary: [
+          { label: "Sales records", value: String(filteredSales.length) },
+          {
+            label: "Total sales amount",
+            value: filteredSales
+              .reduce((total, sale) => total + Number(sale.amount), 0)
+              .toLocaleString("en-IN", { style: "currency", currency: "INR" }),
+          },
+        ],
+      });
+    } catch (printError) {
+      setError(
+        printError instanceof Error
+          ? printError.message
+          : "Unable to prepare sales history for printing."
+      );
+    }
+  };
+
   return (
     <DashboardLayout title="Associate Portal" navItems={memberNavItems}>
       <div className="mb-6">
@@ -77,13 +124,23 @@ export default function SalesHistory() {
               Review your recorded sales and sale dates.
             </p>
           </div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-charcoal/65">
-            {loading
-              ? "Loading"
-              : dateFrom || dateTo
-                ? `${filteredSales.length} of ${sales.length} sales`
-                : `${sales.length} ${sales.length === 1 ? "sale" : "sales"}`}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-charcoal/65">
+              {loading
+                ? "Loading"
+                : dateFrom || dateTo
+                  ? `${filteredSales.length} of ${sales.length} sales`
+                  : `${sales.length} ${sales.length === 1 ? "sale" : "sales"}`}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handlePrint}
+              disabled={loading || Boolean(error) || hasInvalidDateRange || filteredSales.length === 0}
+            >
+              Print sales
+            </Button>
+          </div>
         </div>
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div>

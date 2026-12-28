@@ -1,8 +1,11 @@
 import DashboardLayout from "../../components/DashboardLayout";
 import MemberLedgerPanel from "../../components/MemberLedgerPanel";
 import { memberNavItems } from "./memberNav";
+import { useAuth } from "../../lib/auth-context";
 
 export default function Ledger() {
+  const { user } = useAuth();
+
   return (
     <DashboardLayout title="Associate Portal" navItems={memberNavItems}>
       <div className="mb-6">
@@ -14,7 +17,11 @@ export default function Ledger() {
           Review your credits, debits, and account balance.
         </p>
       </div>
-      <MemberLedgerPanel endpoint="/members/me/ledger" />
+      <MemberLedgerPanel
+        endpoint="/members/me/ledger"
+        associateName={user?.name}
+        associateId={user?.memberCode}
+      />
     </DashboardLayout>
   );
 }

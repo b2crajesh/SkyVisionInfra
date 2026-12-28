@@ -9,6 +9,12 @@ import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
 import type { Commission, DashboardSummary, Sale } from "../../lib/types";
 import { formatDate } from "../../lib/format";
+import {
+  closePrintWindow,
+  fetchAllPages,
+  openPrintWindow,
+  printReport,
+} from "../../lib/printReport";
 
 const PAGE_SIZE = 10;
 
@@ -190,6 +196,7 @@ export default function Reports() {
   const [commissionSortDir, setCommissionSortDir] = useState<"asc" | "desc">("desc");
   const [commissionTotals, setCommissionTotals] = useState({ gross: 0, tds: 0, net: 0 });
   const [commissionLoading, setCommissionLoading] = useState(true);
+  const [printingReport, setPrintingReport] = useState<"sales" | "commissions" | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -287,6 +294,174 @@ export default function Reports() {
     }
   };
 
+  const handlePrintSales = async () => {
+    const printWindow = openPrintWindow("Sales report");
+    if (!printWindow) {
+      toast("Allow pop-ups for this site to print reports.", "error");
+      return;
+    }
+
+    setPrintingReport("sales");
+    try {
+      const allSales = await fetchAllPages(async (page, pageSize) => {
+        const { data } = await api.get<{
+          sales: Sale[];
+          pagination: { totalPages: number };
+        }>("/sales", {
+          params: {
+            search: salesSearch || undefined,
+            sortBy: salesSort,
+            sortOrder: salesSortDir,
+            page,
+            pageSize,
+          },
+        });
+        return { rows: data.sales, totalPages: data.pagination.totalPages };
+      });
+
+      printReport(
+        {
+          title: "Sales report",
+          subtitle: salesSearch.trim()
+            ? `Search: ${salesSearch.trim()}`
+            : "All recorded sales",
+          columns: [
+            { header: "Associate name" },
+            { header: "Associate ID" },
+            { header: "Plot reference" },
+            { header: "Area (sq. ft.)", align: "right" },
+            { header: "Rate / sq. ft.", align: "right" },
+            { header: "Sale amount", align: "right" },
+            { header: "Sale date" },
+          ],
+          rows: allSales.map((sale) => [
+            sale.memberName ?? "",
+            sale.memberCode ?? "",
+            sale.plotReference,
+            Number(sale.area).toLocaleString("en-IN"),
+            formatCurrency(Number(sale.rate)),
+            formatCurrency(Number(sale.amount)),
+            formatDate(sale.saleDate),
+          ]),
+          summary: [
+            { label: "Sales records", value: String(allSales.length) },
+            {
+              label: "Total sales amount",
+              value: formatCurrency(allSales.reduce((sum, sale) => sum + Number(sale.amount), 0)),
+            },
+          ],
+        },
+        printWindow
+      );
+    } catch (error) {
+      closePrintWindow(printWindow);
+      toast(
+        error instanceof Error ? error.message : "Unable to prepare the sales report for printing.",
+        "error"
+      );
+    } finally {
+      setPrintingReport(null);
+    }
+  };
+
+  const handlePrintCommissions = async () => {
+    const printWindow = openPrintWindow("Commission report");
+    if (!printWindow) {
+      toast("Allow pop-ups for this site to print reports.", "error");
+      return;
+    }
+
+    setPrintingReport("commissions");
+    try {
+      const allCommissions = await fetchAllPages(async (page, pageSize) => {
+        const { data } = await api.get<{
+          commissions: Commission[];
+          pagination: { totalPages: number };
+        }>("/commissions", {
+          params: {
+            search: commissionSearch || undefined,
+            type: commissionType || undefined,
+            sortBy: commissionSort,
+            sortOrder: commissionSortDir,
+            page,
+            pageSize,
+          },
+        });
+        return { rows: data.commissions, totalPages: data.pagination.totalPages };
+      });
+
+      printReport(
+        {
+          title: "Commission report",
+          subtitle: [
+            commissionSearch.trim() ? `Search: ${commissionSearch.trim()}` : "",
+            commissionType ? `Type: ${commissionType === "JOINING" ? "Joining" : "Sale"}` : "All types",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          columns: [
+            { header: "Recipient name" },
+            { header: "Recipient associate ID" },
+            { header: "Source associate name" },
+            { header: "Source associate ID" },
+            { header: "Type" },
+            { header: "Base amount", align: "right" },
+            { header: "Rate", align: "right" },
+            { header: "Gross commission", align: "right" },
+            { header: "TDS", align: "right" },
+            { header: "Net payable", align: "right" },
+            { header: "Date" },
+          ],
+          rows: allCommissions.map((commission) => [
+            commission.member?.name ?? "",
+            commission.member?.memberCode ?? "",
+            commission.sourceMember.name,
+            commission.sourceMember.memberCode,
+            commission.type === "JOINING" ? "Joining" : "Sale",
+            formatCurrency(Number(commission.baseAmount)),
+            formatPercentage(commission.percentage),
+            formatCurrency(Number(commission.amount)),
+            formatCurrency(Number(commission.tdsAmount)),
+            formatCurrency(Number(commission.netAmount)),
+            formatDate(commission.createdAt),
+          ]),
+          summary: [
+            { label: "Commission records", value: String(allCommissions.length) },
+            {
+              label: "Gross commission",
+              value: formatCurrency(
+                allCommissions.reduce((sum, commission) => sum + Number(commission.amount), 0)
+              ),
+            },
+            {
+              label: "TDS withheld",
+              value: formatCurrency(
+                allCommissions.reduce((sum, commission) => sum + Number(commission.tdsAmount), 0)
+              ),
+            },
+            {
+              label: "Net payable",
+              value: formatCurrency(
+                allCommissions.reduce((sum, commission) => sum + Number(commission.netAmount), 0)
+              ),
+            },
+          ],
+        },
+        printWindow
+      );
+    } catch (error) {
+      closePrintWindow(printWindow);
+      toast(
+        error instanceof Error
+          ? error.message
+          : "Unable to prepare the commission report for printing.",
+        "error"
+      );
+    } finally {
+      setPrintingReport(null);
+    }
+  };
+
   return (
     <DashboardLayout title="Admin Panel" navItems={adminNavItems}>
       <div className="mb-6">
@@ -342,9 +517,19 @@ export default function Reports() {
               Search transactions and sort by amount, date, area, or rate.
             </p>
           </div>
-          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
-            {salesTotal.toLocaleString("en-IN")} sales
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
+              {salesTotal.toLocaleString("en-IN")} sales
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handlePrintSales()}
+              disabled={salesLoading || salesTotal === 0 || printingReport !== null}
+            >
+              {printingReport === "sales" ? "Preparing..." : "Print sales"}
+            </Button>
+          </div>
         </div>
         <label htmlFor="report-sales-search" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
           Search sales
@@ -395,6 +580,14 @@ export default function Reports() {
             <span className="rounded-full bg-gold/10 px-3 py-1 text-xs font-semibold text-navy">
               {commissionsTotal.toLocaleString("en-IN")} records
             </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handlePrintCommissions()}
+              disabled={commissionLoading || commissionsTotal === 0 || printingReport !== null}
+            >
+              {printingReport === "commissions" ? "Preparing..." : "Print commissions"}
+            </Button>
           </div>
         </div>
 

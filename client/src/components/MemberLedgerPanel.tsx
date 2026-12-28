@@ -6,6 +6,13 @@ import LoadingSpinner from "./ui/LoadingSpinner";
 import ConfirmDialog from "./ConfirmDialog";
 import { api } from "../lib/api";
 import { formatDate } from "../lib/format";
+import {
+  closePrintWindow,
+  fetchAllPages,
+  formatAssociateReportIdentity,
+  openPrintWindow,
+  printReport,
+} from "../lib/printReport";
 
 type LedgerDirection = "CREDIT" | "DEBIT";
 type LedgerSource = "OPENING_BALANCE" | "ADMIN_ADJUSTMENT" | "COMMISSION";
@@ -37,6 +44,8 @@ interface LedgerResponse {
 interface MemberLedgerPanelProps {
   endpoint: string;
   allowAdjust?: boolean;
+  associateName?: string | null;
+  associateId?: string | null;
 }
 
 const PAGE_SIZE = 20;
@@ -58,6 +67,8 @@ function formatINR(value: string): string {
 export default function MemberLedgerPanel({
   endpoint,
   allowAdjust = false,
+  associateName,
+  associateId,
 }: MemberLedgerPanelProps) {
   const [ledger, setLedger] = useState<LedgerResponse | null>(null);
   const [page, setPage] = useState(1);
@@ -76,6 +87,7 @@ export default function MemberLedgerPanel({
   const [editDescription, setEditDescription] = useState("");
   const [entryToDelete, setEntryToDelete] = useState<LedgerEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const invalidDateRange = Boolean(dateFrom && dateTo && dateFrom > dateTo);
 
   useEffect(() => {
@@ -187,14 +199,100 @@ export default function MemberLedgerPanel({
     setEditDescription(entry.description);
   };
 
+  const handlePrint = async () => {
+    const printWindow = openPrintWindow("Associate ledger");
+    if (!printWindow) {
+      setError("Allow pop-ups for this site to print reports.");
+      return;
+    }
+
+    setError("");
+    setPrinting(true);
+    try {
+      const entries = await fetchAllPages(async (currentPage, pageSize) => {
+        const { data } = await api.get<LedgerResponse>(endpoint, {
+          params: {
+            page: currentPage,
+            pageSize,
+            dateFrom: dateFrom ? startOfLocalDay(dateFrom) : undefined,
+            dateBefore: dateTo ? startOfLocalDay(dateTo, 1) : undefined,
+          },
+        });
+        return { rows: data.entries, totalPages: data.pagination.totalPages };
+      });
+
+      printReport(
+        {
+          title: allowAdjust ? "Associate ledger" : "My ledger",
+          subtitle: [
+            formatAssociateReportIdentity(associateName, associateId),
+            dateFrom || dateTo
+              ? `Date range: ${dateFrom || "Beginning"} to ${dateTo || "Present"}`
+              : "All ledger transactions",
+          ].join(" · "),
+          columns: [
+            { header: "Date" },
+            { header: "Entry" },
+            { header: "Description" },
+            { header: "Amount", align: "right" },
+            { header: "Recorded by" },
+          ],
+          rows: entries.map((entry) => [
+            formatDate(entry.createdAt),
+            entry.source === "OPENING_BALANCE"
+              ? "Opening credit"
+              : entry.source === "COMMISSION"
+                ? "Commission credit"
+                : entry.direction === "CREDIT"
+                  ? "Credit"
+                  : "Debit",
+            entry.description,
+            `${entry.direction === "CREDIT" ? "+" : "-"}${formatINR(entry.amount)}`,
+            entry.createdBy,
+          ]),
+          summary: ledger
+            ? [
+                { label: "Credits", value: formatINR(ledger.totalCredits) },
+                { label: "Debits", value: formatINR(ledger.totalDebits) },
+                {
+                  label: dateFrom || dateTo ? "Range balance" : "Ledger balance",
+                  value: formatINR(ledger.balance),
+                },
+                { label: "Current balance", value: formatINR(ledger.currentBalance) },
+              ]
+            : [],
+        },
+        printWindow
+      );
+    } catch (printError) {
+      closePrintWindow(printWindow);
+      setError(
+        printError instanceof Error
+          ? printError.message
+          : "Unable to prepare the ledger for printing."
+      );
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   return (
     <Card>
-      <div className="mb-5">
-        <h3 className="text-base font-semibold text-navy">Associate ledger</h3>
-        <p className="mt-1 text-xs text-charcoal/55">
-          INR credits and debits. Opening credit is based on booking amount; later booking amount
-          edits do not change this ledger.
-        </p>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold text-navy">Associate ledger</h3>
+          <p className="mt-1 text-xs text-charcoal/55">
+            INR credits and debits, including commission credits.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void handlePrint()}
+          disabled={loading || printing || !ledger || invalidDateRange}
+        >
+          {printing ? "Preparing..." : "Print ledger"}
+        </Button>
       </div>
 
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">

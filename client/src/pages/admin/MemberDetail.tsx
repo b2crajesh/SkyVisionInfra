@@ -14,6 +14,13 @@ import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
 import type { Commission, Member, Sale } from "../../lib/types";
 import { formatDate } from "../../lib/format";
+import {
+  closePrintWindow,
+  fetchAllPages,
+  formatAssociateReportIdentity,
+  openPrintWindow,
+  printReport,
+} from "../../lib/printReport";
 
 function formatINR(amount: number | string): string {
   return new Intl.NumberFormat("en-IN", {
@@ -109,6 +116,7 @@ export default function MemberDetail() {
   const [commissionPage, setCommissionPage] = useState(1);
   const [commissionTotal, setCommissionTotal] = useState(0);
   const [commissionTotalPages, setCommissionTotalPages] = useState(1);
+  const [printingActivity, setPrintingActivity] = useState<"sales" | "commissions" | null>(null);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -198,6 +206,131 @@ export default function MemberDetail() {
       active = false;
     };
   }, [id, activeActivity, activityReload, salesPage, commissionPage]);
+
+  const handlePrintSales = async () => {
+    if (!id) return;
+    const printWindow = openPrintWindow("Associate sales report");
+    if (!printWindow) {
+      setActivityError("Allow pop-ups for this site to print reports.");
+      return;
+    }
+
+    setPrintingActivity("sales");
+    try {
+      const allSales = await fetchAllPages(async (page, pageSize) => {
+        const { data } = await api.get<{
+          sales: Sale[];
+          pagination: { totalPages: number };
+        }>("/sales", { params: { memberId: id, page, pageSize } });
+        return { rows: data.sales, totalPages: data.pagination.totalPages };
+      });
+
+      printReport(
+        {
+          title: "Associate sales report",
+          subtitle: formatAssociateReportIdentity(member?.name, member?.memberCode),
+          columns: [
+            { header: "Plot reference" },
+            { header: "Area (sq. ft.)", align: "right" },
+            { header: "Rate / sq. ft.", align: "right" },
+            { header: "Sale amount", align: "right" },
+            { header: "Sale date" },
+          ],
+          rows: allSales.map((sale) => [
+            sale.plotReference,
+            Number(sale.area).toLocaleString("en-IN"),
+            Number(sale.rate).toLocaleString("en-IN"),
+            formatINR(sale.amount),
+            formatDate(sale.saleDate),
+          ]),
+          summary: [
+            { label: "Sales records", value: String(allSales.length) },
+            {
+              label: "Total sales amount",
+              value: formatINR(
+                allSales.reduce((sum, sale) => sum + Number(sale.amount), 0)
+              ),
+            },
+          ],
+        },
+        printWindow
+      );
+    } catch (printError) {
+      closePrintWindow(printWindow);
+      setActivityError(
+        printError instanceof Error
+          ? printError.message
+          : "Unable to prepare the sales report for printing."
+      );
+    } finally {
+      setPrintingActivity(null);
+    }
+  };
+
+  const handlePrintCommissions = async () => {
+    if (!id) return;
+    const printWindow = openPrintWindow("Associate commission report");
+    if (!printWindow) {
+      setActivityError("Allow pop-ups for this site to print reports.");
+      return;
+    }
+
+    setPrintingActivity("commissions");
+    try {
+      const allCommissions = await fetchAllPages(async (page, pageSize) => {
+        const { data } = await api.get<{
+          commissions: Commission[];
+          pagination: { totalPages: number };
+        }>("/commissions", { params: { memberId: id, page, pageSize } });
+        return { rows: data.commissions, totalPages: data.pagination.totalPages };
+      });
+
+      printReport(
+        {
+          title: "Associate commission report",
+          subtitle: formatAssociateReportIdentity(member?.name, member?.memberCode),
+          columns: [
+            { header: "Source associate name" },
+            { header: "Source associate ID" },
+            { header: "Type" },
+            { header: "Base amount", align: "right" },
+            { header: "Rate", align: "right" },
+            { header: "Gross commission", align: "right" },
+            { header: "TDS", align: "right" },
+            { header: "Net payable", align: "right" },
+            { header: "Date" },
+          ],
+          rows: allCommissions.map((commission) => [
+            commission.sourceMember.name,
+            commission.sourceMember.memberCode,
+            commission.type === "JOINING" ? "Joining" : "Sale",
+            formatINR(commission.baseAmount),
+            `${commission.percentage}%`,
+            formatINR(commission.amount),
+            formatINR(commission.tdsAmount),
+            formatINR(commission.netAmount),
+            formatDate(commission.createdAt),
+          ]),
+          summary: [
+            { label: "Commission records", value: String(allCommissions.length) },
+            { label: "Gross commission", value: formatINR(allCommissions.reduce((sum, commission) => sum + Number(commission.amount), 0)) },
+            { label: "TDS", value: formatINR(allCommissions.reduce((sum, commission) => sum + Number(commission.tdsAmount), 0)) },
+            { label: "Net payable", value: formatINR(allCommissions.reduce((sum, commission) => sum + Number(commission.netAmount), 0)) },
+          ],
+        },
+        printWindow
+      );
+    } catch (printError) {
+      closePrintWindow(printWindow);
+      setActivityError(
+        printError instanceof Error
+          ? printError.message
+          : "Unable to prepare the commission report for printing."
+      );
+    } finally {
+      setPrintingActivity(null);
+    }
+  };
 
   const handleDelete = async () => {
     if (!id) return;
@@ -418,9 +551,19 @@ export default function MemberDetail() {
                     <p className="mt-1 text-xs text-charcoal/55">Sales attributed to this associate</p>
                   </div>
                   {!activityLoading && !activityError && (
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-charcoal/65">
-                      {salesTotal} records
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-charcoal/65">
+                        {salesTotal} records
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void handlePrintSales()}
+                        disabled={printingActivity !== null || salesTotal === 0}
+                      >
+                        {printingActivity === "sales" ? "Preparing..." : "Print sales"}
+                      </Button>
+                    </div>
                   )}
                 </div>
                 {activityLoading ? (
@@ -484,9 +627,19 @@ export default function MemberDetail() {
                     </p>
                   </div>
                   {!activityLoading && !activityError && (
-                    <span className="rounded-full bg-gold/10 px-2.5 py-1 text-xs font-medium text-navy">
-                      {commissionTotal} records
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="rounded-full bg-gold/10 px-2.5 py-1 text-xs font-medium text-navy">
+                        {commissionTotal} records
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void handlePrintCommissions()}
+                        disabled={printingActivity !== null || commissionTotal === 0}
+                      >
+                        {printingActivity === "commissions" ? "Preparing..." : "Print commissions"}
+                      </Button>
+                    </div>
                   )}
                 </div>
                 {activityLoading ? (
@@ -564,7 +717,12 @@ export default function MemberDetail() {
 
             {activeActivity === "ledger" && (
               <div id="associate-ledger-panel" role="tabpanel" aria-labelledby="associate-ledger-tab">
-                <MemberLedgerPanel endpoint={`/members/${id}/ledger`} allowAdjust />
+                <MemberLedgerPanel
+                  endpoint={`/members/${id}/ledger`}
+                  allowAdjust
+                  associateName={member.name}
+                  associateId={member.memberCode}
+                />
               </div>
             )}
           </section>

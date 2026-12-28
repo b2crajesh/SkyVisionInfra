@@ -16,6 +16,12 @@ import { api } from "../../lib/api";
 import type { Sale, SponsorOption } from "../../lib/types";
 import { formatDate } from "../../lib/format";
 import {
+  closePrintWindow,
+  fetchAllPages,
+  openPrintWindow,
+  printReport,
+} from "../../lib/printReport";
+import {
   validateSaleForm,
   type SaleFormErrors,
   type SaleFormValues,
@@ -57,6 +63,7 @@ export default function Sales() {
   const [saving, setSaving] = useState(false);
   const [deletingSale, setDeletingSale] = useState<Sale | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [printing, setPrinting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -174,6 +181,85 @@ export default function Sales() {
     }
   };
 
+  const handlePrint = async () => {
+    const printWindow = openPrintWindow("Sales report");
+    if (!printWindow) {
+      toast("Allow pop-ups for this site to print reports.", "error");
+      return;
+    }
+
+    setPrinting(true);
+    try {
+      const allSales = await fetchAllPages(async (currentPage, pageSize) => {
+        const { data } = await api.get<{
+          sales: Sale[];
+          pagination: { totalPages: number };
+        }>("/sales", {
+          params: {
+            search: search || undefined,
+            dateFrom: dateFrom || undefined,
+            dateTo: dateTo || undefined,
+            sortBy: sort,
+            sortOrder: sortDir,
+            page: currentPage,
+            pageSize,
+          },
+        });
+        return { rows: data.sales, totalPages: data.pagination.totalPages };
+      });
+
+      printReport(
+        {
+          title: "Sales report",
+          subtitle: [
+            search.trim() ? `Search: ${search.trim()}` : "",
+            dateFrom || dateTo
+              ? `Date range: ${dateFrom || "Beginning"} to ${dateTo || "Present"}`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" · ") || "All recorded sales",
+          columns: [
+            { header: "Associate name" },
+            { header: "Associate ID" },
+            { header: "Plot reference" },
+            { header: "Area (sq. ft.)", align: "right" },
+            { header: "Rate / sq. ft.", align: "right" },
+            { header: "Sale amount", align: "right" },
+            { header: "Sale date" },
+          ],
+          rows: allSales.map((sale) => [
+            sale.memberName ?? "",
+            sale.memberCode ?? "",
+            sale.plotReference,
+            Number(sale.area).toLocaleString("en-IN"),
+            Number(sale.rate).toLocaleString("en-IN"),
+            Number(sale.amount).toLocaleString("en-IN"),
+            formatDate(sale.saleDate),
+          ]),
+          summary: [
+            { label: "Sales records", value: String(allSales.length) },
+            {
+              label: "Total sales amount",
+              value: allSales
+                .reduce((sum, sale) => sum + Number(sale.amount), 0)
+                .toLocaleString("en-IN", { style: "currency", currency: "INR" }),
+            },
+          ],
+        },
+        printWindow
+      );
+    } catch (error) {
+      closePrintWindow(printWindow);
+      toast(
+        error instanceof Error ? error.message : "Unable to prepare the sales report for printing.",
+        "error"
+      );
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   const columns: Column<Sale>[] = [
     { key: "memberCode", header: "Associate", render: (sale) => `${sale.memberCode ?? ""} ${sale.memberName ?? ""}` },
     { key: "plotReference", header: "Plot Reference", sortable: true, render: (sale) => sale.plotReference },
@@ -281,9 +367,19 @@ export default function Sales() {
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-          <p className="text-sm font-medium text-navy">
-            {total.toLocaleString("en-IN")} {total === 1 ? "sale" : "sales"}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-sm font-medium text-navy">
+              {total.toLocaleString("en-IN")} {total === 1 ? "sale" : "sales"}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handlePrint()}
+              disabled={loading || printing || total === 0 || Boolean(dateFrom && dateTo && dateFrom > dateTo)}
+            >
+              {printing ? "Preparing..." : "Print sales"}
+            </Button>
+          </div>
           {loading ? (
             <LoadingSpinner label="Updating results..." size="sm" />
           ) : (

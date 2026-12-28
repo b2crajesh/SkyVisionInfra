@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
+import Button from "../../components/ui/Button";
 import { memberNavItems } from "./memberNav";
 import { api } from "../../lib/api";
 import type { Commission } from "../../lib/types";
 import { formatDate } from "../../lib/format";
 import { isDateInRange } from "../../lib/dateRange";
+import { formatAssociateReportIdentity, printReport } from "../../lib/printReport";
+import { useAuth } from "../../lib/auth-context";
 
 type CommissionSortKey =
   | "sourceMember"
@@ -66,6 +69,7 @@ function getCommissionSortValue(
 }
 
 export default function CommissionHistory() {
+  const { user } = useAuth();
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -132,6 +136,72 @@ export default function CommissionHistory() {
     });
   }, [commissions, dateFrom, dateTo, hasInvalidDateRange, search, sort]);
 
+  const handlePrint = () => {
+    try {
+      printReport({
+        title: "Commission history",
+        subtitle: [
+          formatAssociateReportIdentity(user?.name, user?.memberCode),
+          dateFrom || dateTo
+            ? `Date range: ${dateFrom || "Beginning"} to ${dateTo || "Present"}`
+            : "All commissions earned by this associate",
+          search.trim() ? `Search: ${search.trim()}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        columns: [
+            { header: "Source associate name" },
+            { header: "Source associate ID" },
+          { header: "Type" },
+          { header: "Base amount", align: "right" },
+          { header: "Rate", align: "right" },
+          { header: "Gross", align: "right" },
+          { header: "TDS", align: "right" },
+          { header: "Net payable", align: "right" },
+          { header: "Date" },
+        ],
+        rows: matchingCommissions.map((commission) => [
+          commission.sourceMember.name,
+          commission.sourceMember.memberCode,
+          commission.type === "JOINING" ? "Joining" : "Sale",
+          formatINR(commission.baseAmount),
+          `${commission.percentage}%`,
+          formatINR(commission.amount),
+          formatINR(commission.tdsAmount),
+          formatINR(commission.netAmount),
+          formatDate(commission.createdAt),
+        ]),
+        summary: [
+          { label: "Commission records", value: String(matchingCommissions.length) },
+          {
+            label: "Gross",
+            value: formatINR(
+              matchingCommissions.reduce((total, commission) => total + Number(commission.amount), 0)
+            ),
+          },
+          {
+            label: "TDS",
+            value: formatINR(
+              matchingCommissions.reduce((total, commission) => total + Number(commission.tdsAmount), 0)
+            ),
+          },
+          {
+            label: "Net payable",
+            value: formatINR(
+              matchingCommissions.reduce((total, commission) => total + Number(commission.netAmount), 0)
+            ),
+          },
+        ],
+      });
+    } catch (printError) {
+      setError(
+        printError instanceof Error
+          ? printError.message
+          : "Unable to prepare commission history for printing."
+      );
+    }
+  };
+
   return (
     <DashboardLayout title="Associate Portal" navItems={memberNavItems}>
       <div className="mb-6">
@@ -152,16 +222,26 @@ export default function CommissionHistory() {
               Gross commission, TDS, and net payable
             </p>
           </div>
-          <label className="relative block w-full sm:max-w-xs">
-            <span className="sr-only">Search commission history</span>
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search name, code, type, or date"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none transition placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/15"
-            />
-          </label>
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            <label className="relative block w-full sm:max-w-xs">
+              <span className="sr-only">Search commission history</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search name, code, type, or date"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none transition placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/15"
+              />
+            </label>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handlePrint}
+              disabled={loading || Boolean(error) || hasInvalidDateRange || matchingCommissions.length === 0}
+            >
+              Print commissions
+            </Button>
+          </div>
         </div>
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div>
