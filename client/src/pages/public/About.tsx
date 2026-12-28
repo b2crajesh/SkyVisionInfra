@@ -68,12 +68,13 @@ export default function About() {
             <h3 className="mb-2 text-lg font-semibold text-navy">Trust & Governance</h3>
             <p className="text-sm text-charcoal/70">
               Every associate record in our system is protected behind
-              authenticated access, sensitive identifiers such as Aadhaar and
-              PAN numbers are masked in day-to-day views, and all sales and
-              commission data is logged with dates and references. Our admin
-              team reviews new associate applications, sponsor relationships,
-              and sales entries before they are finalised, ensuring that
-              growth never comes at the cost of accuracy.
+              authenticated access. Aadhaar and PAN are visible to the
+              associate in their own profile and to authorised administrators,
+              while other associates' records mask these identifiers. Sales
+              and commission data is logged with dates and references. Our
+              admin team reviews new associate applications, sponsor
+              relationships, and sales entries before they are finalised,
+              ensuring that growth never comes at the cost of accuracy.
             </p>
           </Card>
         </Reveal>

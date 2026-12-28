@@ -38,6 +38,20 @@ export interface Member {
   sales?: Sale[];
 }
 
+export interface ArchivedMember {
+  id: string;
+  originalMemberId: string;
+  memberCode: string;
+  name: string;
+  deletionReason: string;
+  deletedByUserId: string;
+  deletedByLogin: string;
+  deletedAt: string;
+  profilePhotoWasPresent: boolean;
+  profilePhotoCleanupPending: boolean;
+  snapshot?: Record<string, unknown>;
+}
+
 export interface MemberNetworkNode {
   id: string;
   memberCode: string;
@@ -62,6 +76,7 @@ export interface Sale {
 
 export interface DashboardSummary {
   totalMembers: number;
+  pendingReferralCount: number;
   recentMembers: Member[];
   totalSalesCount: number;
   totalSalesAmount: string;
@@ -107,6 +122,21 @@ export interface SponsorOption {
   id: string;
   memberCode: string;
   name: string;
+}
+
+export type MemberReferralStatus = "PENDING" | "APPROVED" | "REJECTED" | "CONVERTED";
+
+export interface MemberReferral {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  status: MemberReferralStatus;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  referrer: { id: string; name: string; memberCode: string };
+  convertedMember: { id: string; memberCode: string } | null;
 }
 
 export interface Commission {

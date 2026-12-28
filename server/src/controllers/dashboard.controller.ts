@@ -14,6 +14,7 @@ export async function getSummary(req: Request, res: Response, next: NextFunction
 
     const [
       totalMembers,
+      pendingReferralCount,
       recentMembers,
       totalSalesCount,
       salesAggregate,
@@ -24,6 +25,7 @@ export async function getSummary(req: Request, res: Response, next: NextFunction
       commissionLeaders,
     ] = await Promise.all([
       prisma.member.count(),
+      prisma.memberReferral.count({ where: { status: "PENDING" } }),
       prisma.member.findMany({
         orderBy: { createdAt: "desc" },
         take: 5,
@@ -115,6 +117,7 @@ export async function getSummary(req: Request, res: Response, next: NextFunction
 
     res.json({
       totalMembers,
+      pendingReferralCount,
       recentMembers: recentMembers.map((m) => serializeMember(m, m.user.userId)),
       totalSalesCount,
       totalSalesAmount: salesAggregate._sum.amount?.toString() ?? "0",

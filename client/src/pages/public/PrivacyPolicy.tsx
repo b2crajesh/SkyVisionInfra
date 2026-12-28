@@ -14,14 +14,24 @@ export default function PrivacyPolicy() {
             associate verification, plot booking, and account management.
           </p>
           <p>
-            Sensitive identity numbers are stored securely and displayed in
-            masked form throughout our systems. Access to full associate data is
-            restricted to authorised administrative personnel.
+            Sensitive identity numbers are displayed in full only in an
+            associate's own authenticated profile and to authorised
+            administrative personnel. They are masked in general views and
+            other associates' records.
           </p>
           <p>
             We do not sell or share associate data with third parties for
             marketing purposes. Data may be shared with regulatory or
             government bodies where required by law.
+          </p>
+          <p>
+            When an associate account is deleted, a restricted administrative
+            archive retains a snapshot of the associate record and linked
+            sales, commissions, ledger entries, and referral history, along
+            with the deletion reason and audit details. Password hashes and
+            reset tokens are not retained in the archive. Profile photos are
+            removed from storage, and any pending photo cleanup is tracked for
+            administrator follow-up.
           </p>
           <p>
             Associates may request a copy of their stored data or request

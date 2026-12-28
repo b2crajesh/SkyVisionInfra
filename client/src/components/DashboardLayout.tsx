@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth-context";
+import { api } from "../lib/api";
 import AssociateAvatar from "./AssociateAvatar";
 import Button from "./ui/Button";
 
@@ -16,7 +17,8 @@ export type DashboardNavIcon =
   | "sales"
   | "add-sale"
   | "reports"
-  | "settings";
+  | "settings"
+  | "archive";
 
 export interface DashboardNavItem {
   to: string;
@@ -101,6 +103,12 @@ const navIconPaths: Record<DashboardNavIcon, ReactNode> = {
       <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" />
     </>
   ),
+  archive: (
+    <>
+      <path d="M3.5 7h17v13h-17zM2.5 4h19v3h-19z" />
+      <path d="M9 11h6m-5 3h4" />
+    </>
+  ),
 };
 
 function NavIcon({ name }: { name: DashboardNavIcon }) {
@@ -132,6 +140,39 @@ export default function DashboardLayout({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [pendingReferralCount, setPendingReferralCount] = useState<number | null>(null);
+  const [pendingCountUnavailable, setPendingCountUnavailable] = useState(false);
+  const isAdminLayout =
+    user?.role === "admin" && navItems.some((item) => item.to === "/admin/referrals");
+
+  useEffect(() => {
+    if (!isAdminLayout) return;
+
+    let active = true;
+    const loadPendingReferralCount = async () => {
+      try {
+        const { data } = await api.get<{ count: number }>("/members/referrals/pending-count");
+        if (active) {
+          setPendingReferralCount(data.count);
+          setPendingCountUnavailable(false);
+        }
+      } catch {
+        if (active) {
+          setPendingReferralCount(null);
+          setPendingCountUnavailable(true);
+        }
+      }
+    };
+
+    void loadPendingReferralCount();
+    const intervalId = window.setInterval(() => void loadPendingReferralCount(), 60_000);
+    window.addEventListener("focus", loadPendingReferralCount);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", loadPendingReferralCount);
+    };
+  }, [isAdminLayout]);
 
   const handleLogout = async () => {
     await logout();
@@ -154,6 +195,23 @@ export default function DashboardLayout({
         >
           <NavIcon name={item.icon} />
           <span>{item.label}</span>
+          {isAdminLayout && item.to === "/admin/referrals" && pendingReferralCount !== null && pendingReferralCount > 0 && (
+            <span
+              aria-label={`${pendingReferralCount} pending referral${pendingReferralCount === 1 ? "" : "s"}`}
+              className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 py-0.5 text-[11px] font-bold leading-none text-navy"
+            >
+              {pendingReferralCount > 99 ? "99+" : pendingReferralCount}
+            </span>
+          )}
+          {isAdminLayout && item.to === "/admin/referrals" && pendingCountUnavailable && (
+            <span
+              aria-label="Pending referral count unavailable"
+              title="Pending referral count unavailable"
+              className="ml-auto inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold leading-none text-white"
+            >
+              !
+            </span>
+          )}
         </NavLink>
       ))}
     </nav>

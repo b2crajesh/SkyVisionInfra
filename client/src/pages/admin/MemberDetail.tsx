@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
@@ -98,6 +99,8 @@ export default function MemberDetail() {
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [resetCredentials, setResetCredentials] = useState<{
@@ -143,15 +146,24 @@ export default function MemberDetail() {
 
   const handleDelete = async () => {
     if (!id) return;
+    const reason = deleteReason.trim();
+    if (reason.length < 10) return;
     setDeleteError("");
+    setDeleting(true);
     try {
-      await api.delete(`/members/${id}`);
-      navigate("/admin/members");
-    } catch (err: any) {
-      setDeleteError(
-        err?.response?.data?.message ?? "Failed to delete associate."
-      );
+      const { data } = await api.delete<{
+        archiveId: string;
+        profilePhotoCleanupPending: boolean;
+      }>(`/members/${id}`, { data: { reason } });
       setShowDeleteConfirm(false);
+      navigate(`/admin/archived/${data.archiveId}`);
+    } catch (err: unknown) {
+      const message = axios.isAxiosError<{ message?: string }>(err)
+        ? err.response?.data?.message
+        : undefined;
+      setDeleteError(message ?? "Failed to archive and delete associate.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -266,7 +278,14 @@ export default function MemberDetail() {
                   <Button variant="secondary" onClick={() => setShowResetConfirm(true)}>
                     Reset Password
                   </Button>
-                  <Button variant="danger" onClick={() => setShowDeleteConfirm(true)}>
+                  <Button
+                    variant="danger"
+                    onClick={() => {
+                      setDeleteError("");
+                      setDeleteReason("");
+                      setShowDeleteConfirm(true);
+                    }}
+                  >
                     Delete
                   </Button>
                 </div>
@@ -370,12 +389,45 @@ export default function MemberDetail() {
 
       <ConfirmDialog
         open={showDeleteConfirm}
-        title="Delete Associate"
-        confirmLabel="Delete"
+        title="Archive and Delete Associate"
+        confirmLabel={deleting ? "Deleting..." : "Archive & Delete"}
+        confirmDisabled={deleting || deleteReason.trim().length < 10}
         onConfirm={handleDelete}
-        onClose={() => setShowDeleteConfirm(false)}
+        onClose={() => {
+          if (!deleting) setShowDeleteConfirm(false);
+        }}
       >
-        Are you sure you want to delete {member?.name}? This action cannot be undone.
+        <div className="space-y-3">
+          <p>
+            This permanently removes {member?.name} and linked live records after saving an
+            admin-only archive snapshot. Sponsored associates will be unlinked.
+          </p>
+          <div>
+            <label htmlFor="associate-deletion-reason" className="mb-1.5 block font-semibold text-navy">
+              Deletion reason (required)
+            </label>
+            <textarea
+              id="associate-deletion-reason"
+              rows={3}
+              required
+              minLength={10}
+              maxLength={1000}
+              value={deleteReason}
+              onChange={(event) => setDeleteReason(event.target.value)}
+              aria-describedby="associate-deletion-reason-hint"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-navy outline-none focus:border-gold focus:ring-2 focus:ring-gold/20"
+              placeholder="Explain why this associate is being removed"
+            />
+            <p id="associate-deletion-reason-hint" className="mt-1 text-xs text-charcoal/55">
+              Enter at least 10 characters.
+            </p>
+          </div>
+          {deleteError && (
+            <p role="alert" className="text-sm text-red-700">
+              {deleteError}
+            </p>
+          )}
+        </div>
       </ConfirmDialog>
 
       <ConfirmDialog

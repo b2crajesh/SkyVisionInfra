@@ -86,6 +86,16 @@ export function serializeMember(
 }
 
 /**
+ * Use only for the authenticated associate's own profile response.
+ */
+export function serializeOwnMember(
+  member: MemberWithRelations,
+  userIdForLogin?: string
+): SerializedMember {
+  return serializeMemberData(member, userIdForLogin, false);
+}
+
+/**
  * Use only for member detail responses behind administrator authorization.
  */
 export function serializeAdminMember(

@@ -298,7 +298,10 @@ export default function Dashboard() {
       {loading && !summary && <DashboardLoadingState />}
       {summary && (
         <div className="space-y-6">
-          <section aria-label="Business summary" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <section
+            aria-label="Business summary"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          >
             <SummaryMetric
               label="Total associates"
               value={summary.totalMembers.toLocaleString("en-IN")}
@@ -324,6 +327,25 @@ export default function Dashboard() {
               symbol="₹"
               tone="green"
             />
+            <Link
+              to="/admin/referrals"
+              aria-label={`Review ${summary.pendingReferralCount} pending referral ${
+                summary.pendingReferralCount === 1 ? "request" : "requests"
+              }`}
+              className="block rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              <SummaryMetric
+                label="Pending referrals"
+                value={summary.pendingReferralCount.toLocaleString("en-IN")}
+                detail={
+                  summary.pendingReferralCount === 0
+                    ? "No referrals awaiting review"
+                    : "Awaiting admin approval"
+                }
+                symbol="R"
+                tone="blue"
+              />
+            </Link>
           </section>
 
           <section aria-label="Current month activity">

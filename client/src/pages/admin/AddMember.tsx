@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
 import FormField from "../../components/FormField";
@@ -48,12 +48,41 @@ const initialValues: MemberFormValues = {
   rankId: "",
 };
 
+interface ApprovedReferralPrefill {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  referrer: { id: string; name: string; memberCode: string };
+}
+
 export default function AddMember() {
+  const location = useLocation();
+  const approvedReferral = (
+    location.state as { approvedReferral?: ApprovedReferralPrefill } | null
+  )?.approvedReferral;
+  const formInitialValues: MemberFormValues = {
+    ...initialValues,
+    ...(approvedReferral
+      ? {
+          name: approvedReferral.name,
+          phone: approvedReferral.phone,
+          email: approvedReferral.email,
+          sponsorMemberId: approvedReferral.referrer.id,
+        }
+      : {}),
+  };
+  const initialSponsor: DropdownOption | null = approvedReferral
+    ? {
+        id: approvedReferral.referrer.id,
+        label: `${approvedReferral.referrer.memberCode} - ${approvedReferral.referrer.name}`,
+      }
+    : null;
   const { toast } = useToast();
-  const [values, setValues] = useState<MemberFormValues>(initialValues);
+  const [values, setValues] = useState<MemberFormValues>(formInitialValues);
   const [errors, setErrors] = useState<MemberFormErrors>({});
   const [ranks, setRanks] = useState<Rank[]>([]);
-  const [sponsor, setSponsor] = useState<DropdownOption | null>(null);
+  const [sponsor, setSponsor] = useState<DropdownOption | null>(initialSponsor);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState("");
   const [photoError, setPhotoError] = useState("");
@@ -145,6 +174,7 @@ export default function AddMember() {
         nomineeName: values.nomineeName,
         relationship: values.relationship,
         rankId: values.rankId,
+        referralRequestId: approvedReferral?.id,
       });
       let photoUploadError: string | undefined;
       if (photo) {
@@ -183,8 +213,8 @@ export default function AddMember() {
   };
 
   const resetForm = () => {
-    setValues(initialValues);
-    setSponsor(null);
+    setValues(formInitialValues);
+    setSponsor(initialSponsor);
     setPhoto(null);
     setPhotoError("");
     setErrors({});
@@ -197,9 +227,13 @@ export default function AddMember() {
         <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-gold">
           Associates / Registration
         </p>
-        <h1 className="text-2xl font-bold text-navy sm:text-3xl">Add Associate</h1>
+        <h1 className="text-2xl font-bold text-navy sm:text-3xl">
+          {approvedReferral ? "Complete Referral Registration" : "Add Associate"}
+        </h1>
         <p className="mt-1 text-sm text-charcoal/60">
-          Enter the associate’s personal information, program details, and nominee.
+          {approvedReferral
+            ? `Complete the required registration details for ${approvedReferral.name}.`
+            : "Enter the associate’s personal information, program details, and nominee."}
         </p>
       </div>
       <Card className="!overflow-hidden !p-0 sm:!p-0">
@@ -350,17 +384,24 @@ export default function AddMember() {
                     <p className="mt-0.5 text-xs text-charcoal/55">Sponsor and booking information</p>
                   </div>
                 </div>
-                <SearchableDropdown
-                  label="Sponsor"
-                  placeholder="Search sponsor by name or code"
-                  fetchOptions={fetchSponsors}
-                  value={sponsor}
-                  onSelect={(opt) => {
-                    setSponsor(opt);
-                    update("sponsorMemberId", opt?.id ?? "");
-                  }}
-                  error={errors.sponsorMemberId}
-                />
+                {approvedReferral ? (
+                  <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                    <p className="text-xs font-medium text-charcoal/60">Approved referral sponsor</p>
+                    <p className="mt-1 text-sm font-semibold text-navy">{initialSponsor?.label}</p>
+                  </div>
+                ) : (
+                  <SearchableDropdown
+                    label="Sponsor"
+                    placeholder="Search sponsor by name or code"
+                    fetchOptions={fetchSponsors}
+                    value={sponsor}
+                    onSelect={(opt) => {
+                      setSponsor(opt);
+                      update("sponsorMemberId", opt?.id ?? "");
+                    }}
+                    error={errors.sponsorMemberId}
+                  />
+                )}
                 <div className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
                   <FormField
                     label="Booking Amount"

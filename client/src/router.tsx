@@ -22,6 +22,8 @@ import Disclaimer from "./pages/public/Disclaimer";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminMembers from "./pages/admin/Members";
 import AdminAddMember from "./pages/admin/AddMember";
+import AdminArchivedMembers from "./pages/admin/ArchivedMembers";
+import AdminReferrals from "./pages/admin/Referrals";
 import AdminMemberDetail from "./pages/admin/MemberDetail";
 import AdminEditMember from "./pages/admin/EditMember";
 import AdminSales from "./pages/admin/Sales";
@@ -31,6 +33,7 @@ import AdminSettings from "./pages/admin/Settings";
 
 import MemberDashboard from "./pages/member/Dashboard";
 import MemberNetwork from "./pages/member/MyNetwork";
+import MemberReferrals from "./pages/member/Referrals";
 import MemberLedger from "./pages/member/Ledger";
 import MemberSalesHistory from "./pages/member/SalesHistory";
 import MemberCommissionHistory from "./pages/member/CommissionHistory";
@@ -78,6 +81,30 @@ export default function AppRouter() {
         element={
           <ProtectedRoute role="admin">
             <AdminAddMember />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/archived"
+        element={
+          <ProtectedRoute role="admin">
+            <AdminArchivedMembers />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/archived/:id"
+        element={
+          <ProtectedRoute role="admin">
+            <AdminArchivedMembers />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/referrals"
+        element={
+          <ProtectedRoute role="admin">
+            <AdminReferrals />
           </ProtectedRoute>
         }
       />
@@ -151,6 +178,14 @@ export default function AppRouter() {
         element={
           <ProtectedRoute role="member">
             <MemberNetwork />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/member/referrals"
+        element={
+          <ProtectedRoute role="member">
+            <MemberReferrals />
           </ProtectedRoute>
         }
       />

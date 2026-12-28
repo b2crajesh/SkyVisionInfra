@@ -33,6 +33,7 @@ export const createMemberSchema = z.object({
   relationship: relationshipEnum,
   rankId: z.string().uuid("rankId must be a valid id"),
   sponsorMemberId: z.string().min(1, "sponsorMemberId is required").nullable(),
+  referralRequestId: z.string().uuid("referralRequestId must be a valid id").optional(),
 });
 
 export type CreateMemberInput = z.infer<typeof createMemberSchema>;

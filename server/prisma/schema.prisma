@@ -4,8 +4,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
@@ -18,6 +18,13 @@ enum AccountStatus {
   ACTIVE
   INACTIVE
   SUSPENDED
+}
+
+enum MemberReferralStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CONVERTED
 }
 
 enum Relationship {
@@ -58,8 +65,9 @@ model User {
 
   member               Member?
   salesMade            Sale[]               @relation("SaleCreatedBy")
-  ledgerEntriesCreated MemberLedgerEntry[] @relation("LedgerEntryCreatedBy")
+  ledgerEntriesCreated MemberLedgerEntry[]  @relation("LedgerEntryCreatedBy")
   passwordResetTokens  PasswordResetToken[]
+  reviewedReferrals    MemberReferral[]     @relation("MemberReferralReviewer")
 
   @@index([role])
 }
@@ -77,50 +85,93 @@ model PasswordResetToken {
 }
 
 model Rank {
-  id                    String   @id @default(uuid())
-  name                  String   @unique
-  sortOrder             Int
-  commissionPercentage  Int
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  id                   String   @id @default(uuid())
+  name                 String   @unique
+  sortOrder            Int
+  commissionPercentage Int
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
   members Member[]
 }
 
 model Member {
-  id               String        @id @default(uuid())
-  userId           String        @unique
-  user             User          @relation(fields: [userId], references: [id])
-  memberCode       String        @unique
-  name             String
-  phone            String        @default("")
-  email            String        @default("")
-  profilePhotoKey  String?
-  address          String
-  dateOfBirth      DateTime
-  aadhaarNumber    String
-  panNumber        String
-  sponsorMemberId  String?
-  sponsor          Member?       @relation("MemberSponsor", fields: [sponsorMemberId], references: [id])
-  sponsees         Member[]      @relation("MemberSponsor")
-  bookingAmount    Decimal       @db.Decimal(14, 2)
-  nomineeName      String
-  relationship     Relationship
-  rankId           String
-  rank             Rank          @relation(fields: [rankId], references: [id])
-  status           AccountStatus @default(ACTIVE)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  id              String        @id @default(uuid())
+  userId          String        @unique
+  user            User          @relation(fields: [userId], references: [id])
+  memberCode      String        @unique
+  name            String
+  phone           String        @default("")
+  email           String        @default("")
+  profilePhotoKey String?
+  address         String
+  dateOfBirth     DateTime
+  aadhaarNumber   String
+  panNumber       String
+  sponsorMemberId String?
+  sponsor         Member?       @relation("MemberSponsor", fields: [sponsorMemberId], references: [id])
+  sponsees        Member[]      @relation("MemberSponsor")
+  bookingAmount   Decimal       @db.Decimal(14, 2)
+  nomineeName     String
+  relationship    Relationship
+  rankId          String
+  rank            Rank          @relation(fields: [rankId], references: [id])
+  status          AccountStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   sales Sale[]
 
-  commissionsEarned  Commission[] @relation("CommissionEarned")
-  commissionsSourced Commission[] @relation("CommissionSource")
+  commissionsEarned  Commission[]        @relation("CommissionEarned")
+  commissionsSourced Commission[]        @relation("CommissionSource")
   ledgerEntries      MemberLedgerEntry[]
+  submittedReferrals MemberReferral[]    @relation("MemberReferralReferrer")
+  convertedReferral  MemberReferral?     @relation("MemberReferralConverted")
 
   @@index([memberCode])
   @@index([name])
   @@index([sponsorMemberId])
+}
+
+model MemberReferral {
+  id                 String               @id @default(uuid())
+  referrerMemberId   String
+  referrer           Member               @relation("MemberReferralReferrer", fields: [referrerMemberId], references: [id], onDelete: Restrict)
+  name               String
+  phone              String
+  email              String?
+  status             MemberReferralStatus @default(PENDING)
+  consentConfirmedAt DateTime             @default(now())
+  reviewNote         String?
+  reviewedByUserId   String?
+  reviewedBy         User?                @relation("MemberReferralReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  reviewedAt         DateTime?
+  convertedMemberId  String?              @unique
+  convertedMember    Member?              @relation("MemberReferralConverted", fields: [convertedMemberId], references: [id], onDelete: SetNull)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([referrerMemberId, status, createdAt])
+  @@index([status, createdAt])
+}
+
+model ArchivedMember {
+  id                         String   @id @default(uuid())
+  originalMemberId           String   @unique
+  memberCode                 String
+  name                       String
+  deletionReason             String
+  deletedByUserId            String
+  deletedByLogin             String
+  deletedAt                  DateTime @default(now())
+  snapshot                   Json     @db.JsonB
+  profilePhotoKey            String?
+  profilePhotoWasPresent     Boolean  @default(false)
+  profilePhotoCleanupPending Boolean  @default(false)
+
+  @@index([memberCode])
+  @@index([name])
+  @@index([deletedAt])
 }
 
 model Sale {

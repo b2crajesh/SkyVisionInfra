@@ -6,6 +6,7 @@ interface ConfirmDialogProps {
   title: string;
   children: ReactNode;
   confirmLabel?: string;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onClose?: () => void;
   hideCancel?: boolean;
@@ -16,6 +17,7 @@ export default function ConfirmDialog({
   title,
   children,
   confirmLabel = "OK",
+  confirmDisabled = false,
   onConfirm,
   onClose,
   hideCancel = false,
@@ -33,7 +35,7 @@ export default function ConfirmDialog({
               Close
             </Button>
           )}
-          <Button variant="primary" onClick={onConfirm}>
+          <Button variant="primary" onClick={onConfirm} disabled={confirmDisabled}>
             {confirmLabel}
           </Button>
         </div>

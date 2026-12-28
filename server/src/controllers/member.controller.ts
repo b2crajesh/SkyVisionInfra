@@ -2,7 +2,11 @@ import { Request, Response, NextFunction } from "express";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../utils/prisma";
 import { ApiError } from "../middleware/errorHandler";
-import { serializeAdminMember, serializeMember } from "../services/memberSerializer";
+import {
+  serializeAdminMember,
+  serializeMember,
+  serializeOwnMember,
+} from "../services/memberSerializer";
 import { generateNextMemberCode } from "../services/memberIdGenerator";
 import { generateTempPassword } from "../utils/password";
 import { hashPassword } from "../utils/hash";
@@ -22,8 +26,12 @@ import {
   verifyProfilePhotoReadAccess,
 } from "../services/profilePhotoStorage";
 import { createAssociateIdCardPdf } from "../services/associateIdCard";
-import { logInfo, logWarning } from "../utils/logger";
-import { CreateMemberInput, UpdateMemberInput } from "../validators/member.validators";
+import { logError, logInfo, logWarning } from "../utils/logger";
+import {
+  CreateMemberInput,
+  UpdateMemberInput,
+} from "../validators/member.validators";
+import { DeleteMemberInput } from "../validators/archive.validators";
 
 const memberInclude = {
   rank: true,
@@ -35,6 +43,56 @@ const memberDetailInclude = {
   ...memberInclude,
   sales: { orderBy: { saleDate: "desc" } },
 } satisfies Prisma.MemberInclude;
+
+interface JsonSerializableObject {
+  [key: string]: JsonSerializable;
+}
+
+type JsonSerializable =
+  | null
+  | string
+  | number
+  | boolean
+  | JsonSerializable[]
+  | JsonSerializableObject;
+
+function toJsonSerializable(value: unknown): JsonSerializable {
+  if (value === null) return null;
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    const result: JsonSerializable[] = [];
+    for (const item of value) {
+      result.push(toJsonSerializable(item));
+    }
+    return result;
+  }
+  if (typeof value === "object") {
+    const result: Record<string, JsonSerializable> = {};
+    for (const [key, item] of Object.entries(value)) {
+      result[key] = toJsonSerializable(item);
+    }
+    return result;
+  }
+  throw new ApiError(500, "Associate archive contains unsupported data");
+}
+
+function toPrismaInputJsonObject(value: object): Prisma.InputJsonObject {
+  const serialized = JSON.stringify(value);
+  if (!serialized) {
+    throw new ApiError(500, "Unable to serialize associate archive data");
+  }
+  const parsed: unknown = JSON.parse(serialized);
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new ApiError(500, "Unable to serialize associate archive data");
+  }
+  const result = toJsonSerializable(parsed);
+  if (result === null || Array.isArray(result) || typeof result !== "object") {
+    throw new ApiError(500, "Unable to serialize associate archive data");
+  }
+  return result;
+}
 
 const networkMemberSelect = {
   id: true,
@@ -161,7 +219,7 @@ export async function getMyMember(req: Request, res: Response, next: NextFunctio
     if (!member) {
       throw new ApiError(404, "Associate not found");
     }
-    res.json({ member: serializeMember(member, member.user.userId) });
+    res.json({ member: serializeOwnMember(member, member.user.userId) });
   } catch (err) {
     next(err);
   }
@@ -445,6 +503,19 @@ export async function createMember(
       throw new ApiError(401, "Not authenticated");
     }
 
+    const referral = input.referralRequestId
+      ? await prisma.memberReferral.findUnique({
+          where: { id: input.referralRequestId },
+          select: { id: true, status: true, referrerMemberId: true },
+        })
+      : null;
+    if (input.referralRequestId && (!referral || referral.status !== "APPROVED")) {
+      throw new ApiError(409, "The referral must be approved before member creation");
+    }
+    if (referral && input.sponsorMemberId !== referral.referrerMemberId) {
+      throw new ApiError(400, "The sponsor must match the approved referral");
+    }
+
     const sponsor = input.sponsorMemberId
       ? await prisma.member.findUnique({
           where: { id: input.sponsorMemberId },
@@ -529,6 +600,20 @@ export async function createMember(
             ),
           },
         });
+      }
+
+      if (referral) {
+        const converted = await tx.memberReferral.updateMany({
+          where: {
+            id: referral.id,
+            status: "APPROVED",
+            referrerMemberId: referral.referrerMemberId,
+          },
+          data: { status: "CONVERTED", convertedMemberId: member.id },
+        });
+        if (converted.count !== 1) {
+          throw new ApiError(409, "The approved referral has already been used");
+        }
       }
 
       return { member, user };
@@ -649,64 +734,153 @@ export async function updateMember(
   }
 }
 
-export async function deleteMember(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function deleteMember(
+  req: Request<{ id: string }, unknown, DeleteMemberInput>,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
   try {
     const { id } = req.params;
+    const deletedByUserId = req.user?.id;
+    const deletedByLogin = req.user?.userId;
+    if (!deletedByUserId || !deletedByLogin) {
+      throw new ApiError(401, "Not authenticated");
+    }
 
-    await prisma.$transaction(async (tx) => {
+    const archivedMember = await prisma.$transaction(async (tx) => {
       const member = await tx.member.findUnique({
         where: { id },
         include: {
-          sales: true,
-          sponsees: true,
-          commissionsEarned: true,
-          commissionsSourced: true,
+          user: {
+            select: {
+              id: true,
+              userId: true,
+              role: true,
+              status: true,
+              mustChangePassword: true,
+              createdAt: true,
+              updatedAt: true,
+            },
+          },
+          rank: true,
+          sponsor: { select: { id: true, name: true, memberCode: true } },
+          sponsees: {
+            select: { id: true, name: true, memberCode: true, sponsorMemberId: true },
+          },
         },
       });
       if (!member) {
         throw new ApiError(404, "Associate not found");
       }
 
-      if (await tx.memberLedgerEntry.count({ where: { memberId: id } }) > 0) {
-        throw new ApiError(
-          400,
-          "Cannot delete an associate with ledger entries; deactivate the account to preserve its financial history"
-        );
-      }
-
-      if (member.sales.length > 0) {
-        throw new ApiError(400, "Cannot delete an associate with recorded sales");
-      }
-
-      const commissions = [
-        ...member.commissionsEarned,
-        ...member.commissionsSourced,
-      ];
-      if (commissions.some((commission) => commission.type !== "JOINING")) {
-        throw new ApiError(400, "Cannot delete an associate with sale commissions");
-      }
-
-      await tx.commission.deleteMany({
+      const [
+        sales,
+        ledgerEntries,
+        ledgerEntriesCreatedByAccount,
+        submittedReferrals,
+        convertedReferrals,
+        referralsReviewedByAccount,
+      ] = await Promise.all([
+        tx.sale.findMany({
+          where: { OR: [{ memberId: id }, { createdByUserId: member.userId }] },
+        }),
+        tx.memberLedgerEntry.findMany({ where: { memberId: id } }),
+        tx.memberLedgerEntry.findMany({
+          where: { createdByUserId: member.userId, memberId: { not: id } },
+        }),
+        tx.memberReferral.findMany({
+          where: { referrerMemberId: id },
+          include: {
+            reviewedBy: { select: { id: true, userId: true } },
+            convertedMember: { select: { id: true, name: true, memberCode: true } },
+          },
+        }),
+        tx.memberReferral.findMany({
+          where: { convertedMemberId: id },
+          include: {
+            referrer: { select: { id: true, name: true, memberCode: true } },
+            reviewedBy: { select: { id: true, userId: true } },
+          },
+        }),
+        tx.memberReferral.findMany({
+          where: { reviewedByUserId: member.userId },
+        }),
+      ]);
+      const saleIds = sales.map((sale) => sale.id);
+      const commissions = await tx.commission.findMany({
         where: {
-          type: "JOINING",
-          OR: [{ memberId: id }, { sourceMemberId: id }],
+          OR: [
+            { memberId: id },
+            { sourceMemberId: id },
+            ...(saleIds.length > 0 ? [{ saleId: { in: saleIds } }] : []),
+          ],
         },
       });
 
-      if (member.sponsees.length > 0) {
-        await tx.member.updateMany({
-          where: { sponsorMemberId: id },
-          data: { sponsorMemberId: null },
-        });
-      }
+      const photoKey = member.profilePhotoKey;
+      const archive = await tx.archivedMember.create({
+        data: {
+          originalMemberId: member.id,
+          memberCode: member.memberCode,
+          name: member.name,
+          deletionReason: req.body.reason,
+          deletedByUserId,
+          deletedByLogin,
+          snapshot: toPrismaInputJsonObject({
+            member,
+            sales,
+            commissions,
+            ledgerEntries,
+            ledgerEntriesCreatedByAccount,
+            submittedReferrals,
+            convertedReferrals,
+            reviewedReferrals: referralsReviewedByAccount,
+          }),
+          profilePhotoKey: photoKey,
+          profilePhotoWasPresent: Boolean(photoKey),
+          profilePhotoCleanupPending: Boolean(photoKey),
+        },
+        select: { id: true },
+      });
+
+      await tx.commission.deleteMany({
+        where: { id: { in: commissions.map((commission) => commission.id) } },
+      });
+      await tx.memberLedgerEntry.deleteMany({ where: { memberId: id } });
+      await tx.memberReferral.deleteMany({
+        where: { OR: [{ referrerMemberId: id }, { convertedMemberId: id }] },
+      });
+      await tx.member.updateMany({
+        where: { sponsorMemberId: id },
+        data: { sponsorMemberId: null },
+      });
+      await tx.sale.deleteMany({ where: { id: { in: saleIds } } });
       await tx.member.delete({ where: { id } });
       await tx.user.delete({ where: { id: member.userId } });
-      if (member.profilePhotoKey) {
-        await deleteProfilePhoto(member.profilePhotoKey);
-      }
-    }, { timeout: 15_000 });
+      return { id: archive.id, photoKey };
+    }, { timeout: 30_000 });
 
-    res.json({ message: "Associate deleted" });
+    let profilePhotoCleanupPending = Boolean(archivedMember.photoKey);
+    if (archivedMember.photoKey) {
+      try {
+        await deleteProfilePhoto(archivedMember.photoKey);
+        await prisma.archivedMember.update({
+          where: { id: archivedMember.id },
+          data: { profilePhotoKey: null, profilePhotoCleanupPending: false },
+        });
+        profilePhotoCleanupPending = false;
+      } catch (err) {
+        logError("associate_archive.profile_photo_cleanup_pending", err, {
+          archivedMemberId: archivedMember.id,
+        });
+      }
+    }
+
+    res.json({
+      message: "Associate archived and deleted",
+      archiveId: archivedMember.id,
+      profilePhotoCleanupPending,
+    });
   } catch (err) {
     next(err);
   }

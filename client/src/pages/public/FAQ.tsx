@@ -37,7 +37,7 @@ const faqs = [
   {
     question: "How is my personal information protected?",
     answer:
-      "Sensitive identifiers such as Aadhaar and PAN numbers are masked in day-to-day account views and access to associate data is restricted to authenticated, authorised staff.",
+      "You can view your full Aadhaar and PAN in your own authenticated profile. These identifiers are masked in general views and other associates' records, and full administrative access is restricted to authorised staff.",
   },
   {
     question: "How do I access my account?",
