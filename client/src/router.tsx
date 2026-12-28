@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AuditLogPage from "./pages/AuditLog";
 
 import Home from "./pages/public/Home";
 import About from "./pages/public/About";
@@ -30,6 +31,7 @@ import AdminSales from "./pages/admin/Sales";
 import AdminAddSale from "./pages/admin/AddSale";
 import AdminReports from "./pages/admin/Reports";
 import AdminSettings from "./pages/admin/Settings";
+import { adminNavItems } from "./pages/admin/adminNav";
 
 import MemberDashboard from "./pages/member/Dashboard";
 import MemberNetwork from "./pages/member/MyNetwork";
@@ -38,6 +40,7 @@ import MemberLedger from "./pages/member/Ledger";
 import MemberSalesHistory from "./pages/member/SalesHistory";
 import MemberCommissionHistory from "./pages/member/CommissionHistory";
 import MemberProfile from "./pages/member/Profile";
+import { memberNavItems } from "./pages/member/memberNav";
 
 export default function AppRouter() {
   return (
@@ -149,6 +152,14 @@ export default function AppRouter() {
         }
       />
       <Route
+        path="/admin/audit-log"
+        element={
+          <ProtectedRoute role="admin">
+            <AuditLogPage navItems={adminNavItems} />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/admin/settings"
         element={
           <ProtectedRoute role="admin">
@@ -210,6 +221,14 @@ export default function AppRouter() {
         element={
           <ProtectedRoute role="member">
             <MemberCommissionHistory />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/member/audit-log"
+        element={
+          <ProtectedRoute role="member">
+            <AuditLogPage navItems={memberNavItems} />
           </ProtectedRoute>
         }
       />

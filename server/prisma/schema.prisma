@@ -254,6 +254,34 @@ model ContactMessage {
   createdAt DateTime @default(now())
 }
 
+model AuditLog {
+  id              String   @id @default(uuid())
+  actorUserId     String?
+  actorRole       String?
+  actorLogin      String?
+  actorName       String?
+  actorMemberId   String?
+  actorMemberCode String?
+  eventType       String
+  action          String
+  resourceType    String
+  resourceId      String?
+  httpMethod      String
+  requestPath     String
+  statusCode      Int
+  outcome         String
+  changedFields   String[] @default([])
+  ipAddress       String?
+  userAgent       String?
+  deviceType      String?
+  createdAt       DateTime @default(now())
+
+  @@index([actorUserId, createdAt])
+  @@index([createdAt])
+  @@index([eventType, createdAt])
+  @@index([resourceType, createdAt])
+}
+
 model MemberCodeCounter {
   id      Int @id @default(1)
   current Int @default(0)

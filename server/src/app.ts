@@ -8,8 +8,10 @@ import morgan from "morgan";
 import { env } from "./utils/env";
 import { accessLogStream } from "./utils/logger";
 import { csrfProtection } from "./middleware/csrf";
+import { auditMutationRequests } from "./middleware/audit";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 
+import auditRoutes from "./routes/audit.routes";
 import authRoutes from "./routes/auth.routes";
 import memberRoutes from "./routes/member.routes";
 import saleRoutes from "./routes/sale.routes";
@@ -70,11 +72,13 @@ export function createApp(): Application {
   app.use(cookieParser());
   app.use(express.json());
   app.use(csrfProtection);
+  app.use(auditMutationRequests);
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
 
+  app.use("/api/audit-logs", auditRoutes);
   app.use("/api/auth", authRoutes);
   app.use("/api/members", memberRoutes);
   app.use("/api/sales", saleRoutes);

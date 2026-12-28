@@ -18,7 +18,8 @@ export type DashboardNavIcon =
   | "add-sale"
   | "reports"
   | "settings"
-  | "archive";
+  | "archive"
+  | "audit";
 
 export interface DashboardNavItem {
   to: string;
@@ -107,6 +108,12 @@ const navIconPaths: Record<DashboardNavIcon, ReactNode> = {
     <>
       <path d="M3.5 7h17v13h-17zM2.5 4h19v3h-19z" />
       <path d="M9 11h6m-5 3h4" />
+    </>
+  ),
+  audit: (
+    <>
+      <path d="M6 4.5h12a2 2 0 0 1 2 2v14H4v-14a2 2 0 0 1 2-2Z" />
+      <path d="M9 4.5V3h6v1.5M8 10h8m-8 4h8m-8 4h5" />
     </>
   ),
 };

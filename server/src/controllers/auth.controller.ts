@@ -15,6 +15,8 @@ import {
 } from "../validators/auth.validators";
 import { logError, logWarning } from "../utils/logger";
 import { sendAdminPasswordRecoveryEmail } from "../services/adminPasswordRecoveryEmail";
+import { recordAuditEventSafely } from "../services/auditLog";
+import type { AuditActor } from "../services/auditLog";
 
 const ADMIN_RECOVERY_RESPONSE =
   "If the admin account is eligible, a password reset link will be sent to the configured recovery email.";
@@ -161,6 +163,7 @@ export async function login(
   next: NextFunction
 ): Promise<void> {
   let phase = "user_lookup";
+  let auditActor: AuditActor | null = null;
   logLoginDiagnostic("attempt_started");
   try {
     const { userId, password } = req.body;
@@ -169,6 +172,16 @@ export async function login(
       where: { userId },
       include: { member: true },
     });
+    auditActor = user
+      ? {
+          id: user.id,
+          role: user.role === "ADMIN" ? "ADMIN" : "MEMBER",
+          login: user.userId,
+          memberId: user.member?.id ?? null,
+          name: user.member?.name ?? null,
+          memberCode: user.member?.memberCode ?? null,
+        }
+      : null;
     logLoginDiagnostic("user_lookup_complete", {
       found: Boolean(user),
       active: user?.status === "ACTIVE",
@@ -200,6 +213,14 @@ export async function login(
     logLoginDiagnostic("session_cookies_issued");
 
     phase = "response";
+    await recordAuditEventSafely(req, {
+      eventType: "AUTHENTICATION",
+      action: "LOGIN",
+      resourceType: "SESSION",
+      resourceId: user.id,
+      statusCode: 200,
+      actor: auditActor,
+    });
     res.json({
       user: {
         id: user.id,
@@ -213,6 +234,15 @@ export async function login(
     });
     logLoginDiagnostic("attempt_succeeded", { role: user.role });
   } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      await recordAuditEventSafely(req, {
+        eventType: "AUTHENTICATION",
+        action: "LOGIN_FAILED",
+        resourceType: "SESSION",
+        statusCode: 401,
+        actor: auditActor,
+      });
+    }
     const requestId = req.get("x-request-id");
     const correlation = requestId && /^[\w-]{1,64}$/.test(requestId) ? { requestId } : {};
     const errorName = err instanceof Error ? err.name : "UnknownError";
@@ -278,7 +308,14 @@ export async function changePassword(
   }
 }
 
-export function logout(req: Request, res: Response): void {
+export async function logout(req: Request, res: Response): Promise<void> {
+  await recordAuditEventSafely(req, {
+    eventType: "AUTHENTICATION",
+    action: "LOGOUT",
+    resourceType: "SESSION",
+    resourceId: req.user?.id,
+    statusCode: 200,
+  });
   res.clearCookie(TOKEN_COOKIE_NAME, { path: "/" });
   res.clearCookie("svi_csrf", { path: "/" });
   res.json({ message: "Logged out" });

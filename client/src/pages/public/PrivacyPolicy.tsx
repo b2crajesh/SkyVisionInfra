@@ -25,6 +25,15 @@ export default function PrivacyPolicy() {
             government bodies where required by law.
           </p>
           <p>
+            For security and accountability, we record authenticated account
+            changes and sign-in events, including the event time, account and
+            record identifiers, changed field names (not field values), source
+            IP address, and browser/device user-agent details. Administrators
+            can review all audit records; associates can review activity for
+            their own account. Audit records are automatically deleted after
+            one year.
+          </p>
+          <p>
             When an associate account is deleted, a restricted administrative
             archive retains a snapshot of the associate record and linked
             sales, commissions, ledger entries, and referral history, along

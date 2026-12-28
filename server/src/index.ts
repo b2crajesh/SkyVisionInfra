@@ -2,6 +2,7 @@ import { createApp } from "./app";
 import { env } from "./utils/env";
 import { prisma } from "./utils/prisma";
 import { logError, logInfo } from "./utils/logger";
+import { purgeExpiredAuditLogs } from "./services/auditLog";
 
 async function start(): Promise<void> {
   // eslint-disable-next-line no-console
@@ -9,6 +10,22 @@ async function start(): Promise<void> {
   try {
     await prisma.$connect();
     logInfo("database.connected");
+
+    let auditRetentionRunning = false;
+    const runAuditRetention = async () => {
+      if (auditRetentionRunning) return;
+      auditRetentionRunning = true;
+      try {
+        await purgeExpiredAuditLogs();
+      } catch (error) {
+        logError("audit_log.retention.failed", error);
+      } finally {
+        auditRetentionRunning = false;
+      }
+    };
+    void runAuditRetention();
+    const auditRetentionTimer = setInterval(() => void runAuditRetention(), 24 * 60 * 60 * 1000);
+    auditRetentionTimer.unref();
 
     const app = createApp();
     const server = app.listen(env.PORT, () => {
