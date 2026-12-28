@@ -42,7 +42,7 @@ export default function Header() {
               key={link.to}
               to={link.to}
               className={({ isActive }) =>
-                `text-sm font-medium transition-colors hover:text-gold ${
+                `public-nav-link text-sm font-medium transition-colors hover:text-gold ${
                   isActive ? "text-gold" : "text-charcoal"
                 }`
               }

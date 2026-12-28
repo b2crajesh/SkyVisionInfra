@@ -147,8 +147,8 @@ export default function DashboardLayout({
           end={item.to.endsWith("admin") || item.to.endsWith("member")}
           onClick={() => setMobileNavOpen(false)}
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-              isActive ? "bg-gold text-white" : "text-white/80 hover:bg-white/10"
+            `dashboard-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${
+              isActive ? "is-active text-white" : "text-white/80 hover:bg-white/10"
             }`
           }
         >

@@ -35,23 +35,131 @@ body {
 
 .glass-surface,
 .site-glass-theme .bg-white:not(input):not(select):not(textarea) {
-  border-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.82);
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.78),
-    rgba(255, 255, 255, 0.58)
+    rgba(255, 255, 255, 0.88),
+    rgba(255, 255, 255, 0.72)
   );
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
   box-shadow:
-    0 10px 30px rgba(31, 41, 55, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    0 12px 32px rgba(31, 41, 55, 0.065),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .site-glass-theme .bg-slate-50:not(thead) {
-  background-color: rgba(255, 255, 255, 0.42);
+  background-color: rgba(248, 246, 241, 0.62);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+}
+
+.uiverse-card {
+  position: relative;
+  isolation: isolate;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.uiverse-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 100% 0%, rgba(216, 184, 103, 0.18), transparent 52%);
+  content: "";
+  pointer-events: none;
+}
+
+.uiverse-button {
+  position: relative;
+  isolation: isolate;
+  transform: translateY(0);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.uiverse-button::after {
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: inherit;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.96);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.site-glass-theme .uiverse-button:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(23, 23, 23, 0.16);
+}
+
+.site-glass-theme .uiverse-button:not(:disabled):hover::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.public-nav-link {
+  position: relative;
+}
+
+.public-nav-link::after {
+  position: absolute;
+  right: 0;
+  bottom: -0.5rem;
+  left: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease;
+}
+
+.public-nav-link:hover::after,
+.public-nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+.dashboard-nav-link {
+  position: relative;
+  border: 1px solid transparent;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.dashboard-nav-link:hover {
+  transform: translateX(2px);
+}
+
+.dashboard-nav-link.is-active {
+  border-color: rgba(216, 184, 103, 0.28);
+  background: linear-gradient(100deg, rgba(216, 184, 103, 0.22), rgba(216, 184, 103, 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.dashboard-nav-link.is-active::before {
+  position: absolute;
+  top: 0.55rem;
+  bottom: 0.55rem;
+  left: -1px;
+  width: 3px;
+  border-radius: 9999px;
+  background: #d8b867;
+  content: "";
 }
 
 .glass-footer {
@@ -106,6 +214,22 @@ body {
   outline: none;
 }
 
+.site-glass-theme input:is(
+    [type="text"],
+    [type="search"],
+    [type="email"],
+    [type="password"],
+    [type="number"],
+    [type="tel"],
+    [type="date"],
+    [type="url"],
+    [type="time"]
+  ):hover:not(:focus),
+.site-glass-theme select:hover:not(:focus),
+.site-glass-theme textarea:hover:not(:focus) {
+  border-color: rgba(139, 107, 46, 0.42);
+}
+
 .site-glass-theme button {
   transition:
     transform 180ms ease,
@@ -125,7 +249,7 @@ body {
 }
 
 .glass-table thead {
-  background: rgba(241, 245, 249, 0.66);
+  background: rgba(248, 246, 241, 0.82);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -162,6 +286,18 @@ body {
   .dashboard-content-enter > *,
   .dashboard-content-enter-item {
     animation: none;
+  }
+
+  .uiverse-card,
+  .uiverse-button,
+  .public-nav-link::after,
+  .dashboard-nav-link {
+    transition: none;
+  }
+
+  .site-glass-theme .uiverse-button:not(:disabled):hover,
+  .dashboard-nav-link:hover {
+    transform: none;
   }
 
   .site-glass-theme button,
