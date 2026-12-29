@@ -38,6 +38,7 @@ export function createApp(): Application {
       contentSecurityPolicy: {
         directives: {
           imgSrc: ["'self'", "data:", ...new Set([r2ImageOrigin, r2ApiOrigin].filter((origin): origin is string => Boolean(origin)))],
+        connectSrc: ["'self'", "https://api.open-meteo.com", "https://photon.komoot.io"],
         },
       },
       strictTransportSecurity: {

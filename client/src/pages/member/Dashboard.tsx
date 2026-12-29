@@ -7,6 +7,7 @@ import { memberNavItems } from "./memberNav";
 import { api } from "../../lib/api";
 import type { Member, MemberPerformanceSummary } from "../../lib/types";
 import { formatDate } from "../../lib/format";
+import WeatherPanel from "../../components/WeatherPanel";
 
 function formatINR(amount: number | string): string {
   return new Intl.NumberFormat("en-IN", {
@@ -123,11 +124,15 @@ export default function MemberDashboard() {
 
   return (
     <DashboardLayout title="Associate Portal" navItems={memberNavItems}>
-      <h1 className="mb-6 text-2xl font-bold text-navy">My Dashboard</h1>
+      {!member && <h1 className="mb-6 text-2xl font-bold text-navy">My Dashboard</h1>}
       {loading && !member && <DashboardLoadingState />}
       {error && <p className="text-red-600">{error}</p>}
       {member && (
         <div className="dashboard-content-enter space-y-6">
+          <div className="w-full">
+            <WeatherPanel name={member.name} />
+          </div>
+
           <Card className="!overflow-hidden !p-0 sm:!p-0">
             <div className="relative overflow-hidden bg-gradient-to-br from-navy via-charcoal to-gold px-5 py-6 text-white sm:px-7 sm:py-7">
               <div
@@ -289,6 +294,7 @@ export default function MemberDashboard() {
               ))}
             </div>
           </section>
+
         </div>
       )}
     </DashboardLayout>

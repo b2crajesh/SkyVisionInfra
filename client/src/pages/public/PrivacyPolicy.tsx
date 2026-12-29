@@ -36,6 +36,12 @@ export default function PrivacyPolicy() {
             automatically deleted after one year.
           </p>
           <p>
+            Associates may choose to share their device location to view local
+            weather on the dashboard. Coordinates are rounded before being sent
+            to Open-Meteo for current conditions and Photon/OpenStreetMap for
+            the location name. They are saved only in that browser.
+          </p>
+          <p>
             When an associate account is deleted, a restricted administrative
             archive retains a snapshot of the associate record and linked
             sales, commissions, ledger entries, and referral history, along
