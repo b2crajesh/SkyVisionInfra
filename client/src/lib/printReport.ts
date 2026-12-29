@@ -134,9 +134,15 @@ export async function fetchAllPages<T>(
 ): Promise<T[]> {
   const firstPage = await loadPage(1, pageSize);
   const rows = [...firstPage.rows];
-  for (let page = 2; page <= firstPage.totalPages; page += 1) {
-    const result = await loadPage(page, pageSize);
-    rows.push(...result.rows);
+  const parallelPageCount = 4;
+  for (let firstPageInBatch = 2; firstPageInBatch <= firstPage.totalPages; firstPageInBatch += parallelPageCount) {
+    const lastPageInBatch = Math.min(firstPage.totalPages, firstPageInBatch + parallelPageCount - 1);
+    const pageResults = await Promise.all(
+      Array.from({ length: lastPageInBatch - firstPageInBatch + 1 }, (_, index) =>
+        loadPage(firstPageInBatch + index, pageSize)
+      )
+    );
+    for (const result of pageResults) rows.push(...result.rows);
   }
   return rows;
 }

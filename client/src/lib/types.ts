@@ -7,6 +7,7 @@ export interface AuthUser {
   memberId?: string;
   name?: string | null;
   memberCode?: string | null;
+  hasProfilePhoto?: boolean;
   mustChangePassword?: boolean;
 }
 
@@ -92,7 +93,13 @@ export interface PropertyListing {
 export interface DashboardSummary {
   totalMembers: number;
   pendingReferralCount: number;
-  recentMembers: Member[];
+  recentMembers: Array<{
+    id: string;
+    name: string;
+    memberCode: string;
+    createdAt: string;
+    rank: { name: string } | null;
+  }>;
   totalSalesCount: number;
   totalSalesAmount: string;
   currentMonthActivity: {

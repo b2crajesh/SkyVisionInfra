@@ -303,6 +303,7 @@ export default function DashboardLayout({
               <AssociateAvatar
                 memberId={user.memberId}
                 name={user.name ?? user.userId}
+                hasPhoto={user.hasProfilePhoto}
                 className="h-9 w-9 rounded-full border border-gold/30 bg-navy text-xs"
               />
             )}

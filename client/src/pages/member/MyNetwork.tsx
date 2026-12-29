@@ -89,11 +89,7 @@ function NetworkBranch({
             <span aria-hidden="true">{childrenExpanded ? "-" : "+"}</span>
             {childrenExpanded ? "Collapse" : "Expand"} {node.sponsoredMembers.length}
           </button>
-          <div
-            className={`flex w-full flex-col items-center xl:w-auto ${
-              childrenExpanded ? "" : "hidden"
-            }`}
-          >
+          {childrenExpanded && <div className="flex w-full flex-col items-center xl:w-auto">
             <div className="hidden h-7 w-px bg-slate-300 xl:block" />
             <ul
               id={`network-children-${node.id}`}
@@ -109,7 +105,7 @@ function NetworkBranch({
                 </li>
               ))}
             </ul>
-          </div>
+          </div>}
         </>
       )}
     </div>

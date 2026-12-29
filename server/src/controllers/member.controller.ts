@@ -93,17 +93,20 @@ function toPrismaInputJsonObject(value: object): Prisma.InputJsonObject {
   return result;
 }
 
-const networkMemberSelect = {
-  id: true,
-  name: true,
-  memberCode: true,
-  sponsorMemberId: true,
-  profilePhotoKey: true,
-  status: true,
-  rank: { select: { name: true } },
-} satisfies Prisma.MemberSelect;
+interface NetworkMemberRecord {
+  id: string;
+  name: string;
+  memberCode: string;
+  sponsorMemberId: string | null;
+  profilePhotoKey: string | null;
+  status: string;
+  rankName: string;
+}
 
-type NetworkMemberRecord = Prisma.MemberGetPayload<{ select: typeof networkMemberSelect }>;
+interface NetworkQueryRecord extends NetworkMemberRecord {
+  relation: "downline" | "upline";
+  depth: number;
+}
 
 interface NetworkNode {
   id: string;
@@ -121,7 +124,7 @@ function toNetworkNode(member: NetworkMemberRecord): NetworkNode {
     name: member.name,
     memberCode: member.memberCode,
     status: member.status,
-    rank: member.rank.name,
+    rank: member.rankName,
     profilePhotoUrl: null,
     sponsoredMembers: [],
   };
@@ -230,52 +233,76 @@ export async function getMyNetwork(req: Request, res: Response, next: NextFuncti
       throw new ApiError(404, "No associate profile linked to this account");
     }
 
-    const member = await prisma.member.findUnique({
-      where: { id: req.user.memberId },
-      select: networkMemberSelect,
-    });
+    const records = await prisma.$queryRaw<NetworkQueryRecord[]>`
+      WITH RECURSIVE downline AS (
+        SELECT member."id", member."name", member."memberCode", member."sponsorMemberId",
+          member."profilePhotoKey", member."status", rank."name" AS "rankName",
+          0::int AS "depth", ARRAY[member."id"]::text[] AS "path"
+        FROM "Member" AS member
+        JOIN "Rank" AS rank ON rank."id" = member."rankId"
+        WHERE member."id" = ${req.user.memberId}
+        UNION ALL
+        SELECT child."id", child."name", child."memberCode", child."sponsorMemberId",
+          child."profilePhotoKey", child."status", rank."name" AS "rankName",
+          parent."depth" + 1, parent."path" || child."id"
+        FROM downline AS parent
+        JOIN "Member" AS child ON child."sponsorMemberId" = parent."id"
+        JOIN "Rank" AS rank ON rank."id" = child."rankId"
+        WHERE NOT child."id" = ANY(parent."path")
+      ), upline AS (
+        SELECT sponsor."id", sponsor."name", sponsor."memberCode", sponsor."sponsorMemberId",
+          sponsor."profilePhotoKey", sponsor."status", rank."name" AS "rankName",
+          1::int AS "depth", ARRAY[current."id", sponsor."id"]::text[] AS "path"
+        FROM "Member" AS current
+        JOIN "Member" AS sponsor ON sponsor."id" = current."sponsorMemberId"
+        JOIN "Rank" AS rank ON rank."id" = sponsor."rankId"
+        WHERE current."id" = ${req.user.memberId}
+        UNION ALL
+        SELECT sponsor."id", sponsor."name", sponsor."memberCode", sponsor."sponsorMemberId",
+          sponsor."profilePhotoKey", sponsor."status", rank."name" AS "rankName",
+          parent."depth" + 1, parent."path" || sponsor."id"
+        FROM upline AS parent
+        JOIN "Member" AS sponsor ON sponsor."id" = parent."sponsorMemberId"
+        JOIN "Rank" AS rank ON rank."id" = sponsor."rankId"
+        WHERE NOT sponsor."id" = ANY(parent."path")
+      )
+      SELECT 'downline'::text AS "relation", "id", "name", "memberCode", "sponsorMemberId",
+        "profilePhotoKey", "status", "rankName", "depth" FROM downline
+      UNION ALL
+      SELECT 'upline'::text AS "relation", "id", "name", "memberCode", "sponsorMemberId",
+        "profilePhotoKey", "status", "rankName", "depth" FROM upline
+    `;
+    const member = records.find((record) => record.relation === "downline" && record.depth === 0);
     if (!member) {
       throw new ApiError(404, "Associate not found");
     }
 
-    const sponsorChain: NetworkNode[] = [];
+    const sponsorChain = records
+      .filter((record) => record.relation === "upline")
+      .sort((left, right) => right.depth - left.depth)
+      .map(toNetworkNode);
     const profilePhotoKeys = new Map<string, string | null>([
       [member.id, member.profilePhotoKey],
     ]);
     const visited = new Set([member.id]);
-    let sponsorId = member.sponsorMemberId;
-    while (sponsorId && !visited.has(sponsorId)) {
-      visited.add(sponsorId);
-      const sponsor = await prisma.member.findUnique({
-        where: { id: sponsorId },
-        select: networkMemberSelect,
-      });
-      if (!sponsor) break;
-      profilePhotoKeys.set(sponsor.id, sponsor.profilePhotoKey);
-      sponsorChain.unshift(toNetworkNode(sponsor));
-      sponsorId = sponsor.sponsorMemberId;
+    for (const sponsor of sponsorChain) {
+      visited.add(sponsor.id);
+      const record = records.find((item) => item.relation === "upline" && item.id === sponsor.id);
+      profilePhotoKeys.set(sponsor.id, record?.profilePhotoKey ?? null);
     }
 
     const tree = toNetworkNode(member);
     const nodes = new Map([[member.id, tree]]);
-    let frontier = [member.id];
-    while (frontier.length > 0) {
-      const children = await prisma.member.findMany({
-        where: { sponsorMemberId: { in: frontier } },
-        select: networkMemberSelect,
-        orderBy: [{ name: "asc" }, { memberCode: "asc" }],
-      });
-      const nextFrontier: string[] = [];
-      for (const child of children) {
-        if (visited.has(child.id)) continue;
-        visited.add(child.id);
-        profilePhotoKeys.set(child.id, child.profilePhotoKey);
-        const childNode = toNetworkNode(child);
-        nodes.get(child.sponsorMemberId!)?.sponsoredMembers.push(childNode);
-        nodes.set(child.id, childNode);
-        nextFrontier.push(child.id);
-      }
-      frontier = nextFrontier;
+    const descendants = records
+      .filter((record) => record.relation === "downline" && record.depth > 0)
+      .sort((left, right) => left.depth - right.depth || left.name.localeCompare(right.name) || left.memberCode.localeCompare(right.memberCode));
+    for (const child of descendants) {
+      if (visited.has(child.id) || !child.sponsorMemberId) continue;
+      visited.add(child.id);
+      profilePhotoKeys.set(child.id, child.profilePhotoKey);
+      const childNode = toNetworkNode(child);
+      nodes.get(child.sponsorMemberId)?.sponsoredMembers.push(childNode);
+      nodes.set(child.id, childNode);
     }
 
     await Promise.all(

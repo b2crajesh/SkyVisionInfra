@@ -17,6 +17,16 @@ import {
 } from "../../lib/printReport";
 
 const PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE_MS = 300;
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(timeoutId);
+  }, [value, delayMs]);
+  return debounced;
+}
 
 const formatCurrency = (value: number) =>
   value.toLocaleString("en-IN", {
@@ -178,6 +188,7 @@ function PaginationControls({
 export default function Reports() {
   const { toast } = useToast();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
 
   const [sales, setSales] = useState<Sale[]>([]);
   const [salesTotal, setSalesTotal] = useState(0);
@@ -197,20 +208,25 @@ export default function Reports() {
   const [commissionTotals, setCommissionTotals] = useState({ gross: 0, tds: 0, net: 0 });
   const [commissionLoading, setCommissionLoading] = useState(true);
   const [printingReport, setPrintingReport] = useState<"sales" | "commissions" | null>(null);
+  const debouncedSalesSearch = useDebouncedValue(salesSearch.trim(), SEARCH_DEBOUNCE_MS);
+  const debouncedCommissionSearch = useDebouncedValue(commissionSearch.trim(), SEARCH_DEBOUNCE_MS);
 
   useEffect(() => {
     let active = true;
     api
       .get<DashboardSummary>("/dashboard/summary")
       .then(({ data }) => active && setSummary(data))
-      .catch(() => active && toast("Unable to load report summary.", "error"));
+      .catch(() => active && toast("Unable to load report summary.", "error"))
+      .finally(() => active && setSummaryLoading(false));
     return () => {
       active = false;
     };
   }, [toast]);
 
   useEffect(() => {
+    if (salesSearch.trim() !== debouncedSalesSearch) return;
     let active = true;
+    const controller = new AbortController();
     setSalesLoading(true);
     api
       .get<{
@@ -218,12 +234,13 @@ export default function Reports() {
         pagination: { total: number };
       }>("/sales", {
         params: {
-          search: salesSearch || undefined,
+          search: debouncedSalesSearch || undefined,
           sortBy: salesSort,
           sortOrder: salesSortDir,
           page: salesPage,
           pageSize: PAGE_SIZE,
         },
+        signal: controller.signal,
       })
       .then(({ data }) => {
         if (!active) return;
@@ -234,11 +251,14 @@ export default function Reports() {
       .finally(() => active && setSalesLoading(false));
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [salesSearch, salesSort, salesSortDir, salesPage, toast]);
+  }, [salesSearch, debouncedSalesSearch, salesSort, salesSortDir, salesPage, toast]);
 
   useEffect(() => {
+    if (commissionSearch.trim() !== debouncedCommissionSearch) return;
     let active = true;
+    const controller = new AbortController();
     setCommissionLoading(true);
     api
       .get<{
@@ -249,13 +269,14 @@ export default function Reports() {
         pagination: { total: number };
       }>("/commissions", {
         params: {
-          search: commissionSearch || undefined,
+          search: debouncedCommissionSearch || undefined,
           type: commissionType || undefined,
           sortBy: commissionSort,
           sortOrder: commissionSortDir,
           page: commissionPage,
           pageSize: PAGE_SIZE,
         },
+        signal: controller.signal,
       })
       .then(({ data }) => {
         if (!active) return;
@@ -271,8 +292,9 @@ export default function Reports() {
       .finally(() => active && setCommissionLoading(false));
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [commissionSearch, commissionType, commissionSort, commissionSortDir, commissionPage, toast]);
+  }, [commissionSearch, debouncedCommissionSearch, commissionType, commissionSort, commissionSortDir, commissionPage, toast]);
 
   const handleSalesSort = (key: string) => {
     setSalesPage(1);
@@ -474,6 +496,11 @@ export default function Reports() {
         </p>
       </div>
 
+      {summaryLoading && (
+        <div aria-label="Loading report summary" aria-busy="true" className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => <Card key={index} className="!p-5"><div className="h-3 w-28 animate-pulse rounded bg-slate-200" /><div className="mt-4 h-8 w-36 animate-pulse rounded bg-slate-200" /><div className="mt-2 h-3 w-24 animate-pulse rounded bg-slate-100" /></Card>)}
+        </div>
+      )}
       {summary && (
         <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           <Card className="relative overflow-hidden !p-5">

@@ -229,6 +229,7 @@ export async function login(
         memberId: user.member?.id ?? null,
         name: user.member?.name ?? null,
         memberCode: user.member?.memberCode ?? null,
+        hasProfilePhoto: Boolean(user.member?.profilePhotoKey),
         mustChangePassword: user.mustChangePassword,
       },
     });
@@ -348,6 +349,7 @@ export async function me(req: Request, res: Response, next: NextFunction): Promi
         memberId: user.member?.id ?? null,
         name: user.member?.name ?? null,
         memberCode: user.member?.memberCode ?? null,
+        hasProfilePhoto: Boolean(user.member?.profilePhotoKey),
         mustChangePassword: user.mustChangePassword,
       },
     });

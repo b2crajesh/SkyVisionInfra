@@ -138,7 +138,8 @@ model Member {
 
   @@index([memberCode])
   @@index([name])
-  @@index([sponsorMemberId])
+  @@index([sponsorMemberId, createdAt])
+  @@index([createdAt])
 }
 
 model MemberReferral {
@@ -205,9 +206,12 @@ model Sale {
 
   commissions Commission[]
 
-  @@index([memberId])
+  @@index([memberId, saleDate])
   @@index([saleDate])
   @@index([plotReference])
+  @@index([amount])
+  @@index([area])
+  @@index([rate])
 }
 
 model Commission {
@@ -228,9 +232,11 @@ model Commission {
   createdAt      DateTime           @default(now())
   ledgerEntry    MemberLedgerEntry?
 
-  @@index([memberId])
+  @@index([memberId, createdAt])
   @@index([sourceMemberId])
   @@index([saleId])
+  @@index([createdAt])
+  @@index([type, createdAt])
 }
 
 model MemberLedgerEntry {

@@ -7,6 +7,10 @@ import { calculateCommissionAmount, calculateCommissionBreakdown } from "../serv
 import { syncCommissionLedgerEntry } from "../services/commissionLedger";
 
 type RankedMember = Prisma.MemberGetPayload<{ include: { rank: true } }>;
+const saleMemberSelect = { id: true, name: true, memberCode: true } as const;
+type SaleWithReportMember = Prisma.SaleGetPayload<{
+  include: { member: { select: typeof saleMemberSelect } };
+}>;
 
 async function createDifferentialCommissions(
   tx: Prisma.TransactionClient,
@@ -56,7 +60,7 @@ async function createDifferentialCommissions(
   }
 }
 
-function serializeSale(sale: Prisma.SaleGetPayload<{ include: { member: true } }>) {
+function serializeSale(sale: SaleWithReportMember) {
   return {
     id: sale.id,
     memberId: sale.memberId,
@@ -119,7 +123,7 @@ export async function listSales(req: Request, res: Response, next: NextFunction)
       : { saleDate: "desc" };
 
     const [sales, total] = await Promise.all([
-      prisma.sale.findMany({ where, include: { member: true }, orderBy, take, skip }),
+      prisma.sale.findMany({ where, include: { member: { select: saleMemberSelect } }, orderBy, take, skip }),
       prisma.sale.count({ where }),
     ]);
 
@@ -139,7 +143,7 @@ export async function getMySales(req: Request, res: Response, next: NextFunction
     }
     const sales = await prisma.sale.findMany({
       where: { memberId: req.user.memberId },
-      include: { member: true },
+      include: { member: { select: saleMemberSelect } },
       orderBy: { saleDate: "desc" },
     });
     res.json({ sales: sales.map(serializeSale) });
