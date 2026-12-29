@@ -27,6 +27,21 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
   }
 }
 
+export function authenticateIfPresent(req: Request, res: Response, next: NextFunction): void {
+  const token = req.cookies?.[TOKEN_COOKIE];
+  if (!token) {
+    next();
+    return;
+  }
+  try {
+    req.user = verifyToken(token);
+  } catch {
+    res.clearCookie(TOKEN_COOKIE, { path: "/" });
+    res.clearCookie("svi_csrf", { path: "/" });
+  }
+  next();
+}
+
 export function authorize(...roles: Array<"ADMIN" | "MEMBER">) {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!req.user) {

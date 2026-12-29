@@ -324,14 +324,18 @@ export async function logout(req: Request, res: Response): Promise<void> {
 export async function me(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     if (!req.user) {
-      throw new ApiError(401, "Not authenticated");
+      res.json({ user: null });
+      return;
     }
     const user = await prisma.user.findUnique({
       where: { id: req.user.id },
       include: { member: true },
     });
     if (!user) {
-      throw new ApiError(404, "User not found");
+      res.clearCookie(TOKEN_COOKIE_NAME, { path: "/" });
+      res.clearCookie("svi_csrf", { path: "/" });
+      res.json({ user: null });
+      return;
     }
 
     issueCsrfCookie(res);

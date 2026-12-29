@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const { data } = await api.get<{ user: AuthUser }>("/auth/me");
+      const { data } = await api.get<{ user: AuthUser | null }>("/auth/me");
       setUser(data.user);
     } catch (err) {
       const axiosErr = err as AxiosError;

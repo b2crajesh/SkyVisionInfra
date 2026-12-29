@@ -15,7 +15,7 @@ import {
   changePasswordSchema,
   loginSchema,
 } from "../validators/auth.validators";
-import { authenticate } from "../middleware/auth";
+import { authenticate, authenticateIfPresent } from "../middleware/auth";
 
 const router = Router();
 
@@ -32,7 +32,7 @@ router.post(
   resetAdminPassword
 );
 router.post("/logout", authenticate, logout);
-router.get("/me", authenticate, me);
+router.get("/me", authenticateIfPresent, me);
 router.post(
   "/change-password",
   authenticate,
