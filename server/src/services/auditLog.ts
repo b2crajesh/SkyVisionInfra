@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import { isIP } from "node:net";
 import type { JwtPayload } from "../utils/jwt";
 import { prisma } from "../utils/prisma";
 import { logError, logInfo } from "../utils/logger";
@@ -6,6 +7,18 @@ import { logError, logInfo } from "../utils/logger";
 type AuditRequest = Pick<Request, "method" | "originalUrl" | "get" | "ip" | "socket"> & {
   user?: JwtPayload;
 };
+
+const GEOLOCATION_TIMEOUT_MS = 2_500;
+const GEOLOCATION_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_GEOLOCATION_CACHE_ENTRIES = 5_000;
+const geolocationCache = new Map<string, { location: string | null; expiresAt: number }>();
+
+interface IpGeolocationResponse {
+  success?: boolean;
+  city?: string;
+  region?: string;
+  country?: string;
+}
 
 export interface AuditActor {
   id: string;
@@ -55,8 +68,9 @@ export async function recordAuditEvent(
   const actor = event.actor === undefined ? await getRequestActor(req.user) : event.actor;
   const userAgent = req.get("user-agent")?.slice(0, 1000) ?? null;
   const statusCode = event.statusCode;
+  const ipAddress = req.ip || req.socket.remoteAddress || null;
 
-  await prisma.auditLog.create({
+  const log = await prisma.auditLog.create({
     data: {
       actorUserId: actor?.id ?? null,
       actorRole: actor?.role ?? null,
@@ -73,11 +87,68 @@ export async function recordAuditEvent(
       statusCode,
       outcome: statusCode >= 400 ? "FAILURE" : "SUCCESS",
       changedFields: event.changedFields?.slice(0, 100) ?? [],
-      ipAddress: req.ip || req.socket.remoteAddress || null,
+      ipAddress,
+      location: null,
       userAgent,
       deviceType: getDeviceType(userAgent),
     },
   });
+  if (ipAddress) {
+    void resolveIpLocation(ipAddress).then(async (location) => {
+      if (!location) return;
+      await prisma.auditLog.update({ where: { id: log.id }, data: { location } });
+    }).catch((error) => {
+      logError("audit_log.location_lookup_failed", error, { auditLogId: log.id });
+    });
+  }
+}
+
+async function resolveIpLocation(ipAddress: string): Promise<string | null> {
+  const ip = ipAddress.replace(/^::ffff:/i, "").split("%")[0];
+  if (!isPublicIp(ip)) return null;
+
+  const cached = geolocationCache.get(ip);
+  if (cached && cached.expiresAt > Date.now()) return cached.location;
+  if (cached) geolocationCache.delete(ip);
+
+  const response = await fetch(
+    `https://ipwho.is/${encodeURIComponent(ip)}?fields=success,city,region,country`,
+    { signal: AbortSignal.timeout(GEOLOCATION_TIMEOUT_MS) }
+  );
+  if (!response.ok) throw new Error(`IP geolocation returned HTTP ${response.status}`);
+  const result = (await response.json()) as IpGeolocationResponse;
+  const location = result.success
+    ? [result.city, result.region, result.country].filter((part): part is string => Boolean(part?.trim())).join(", ") || null
+    : null;
+  if (geolocationCache.size >= MAX_GEOLOCATION_CACHE_ENTRIES) {
+    const oldestKey = geolocationCache.keys().next().value;
+    if (oldestKey) geolocationCache.delete(oldestKey);
+  }
+  geolocationCache.set(ip, { location, expiresAt: Date.now() + GEOLOCATION_CACHE_TTL_MS });
+  return location;
+}
+
+function isPublicIp(ip: string): boolean {
+  const version = isIP(ip);
+  if (version === 4) {
+    const [first, second] = ip.split(".").map(Number);
+    return !(
+      first === 0 || first === 10 || first === 127 || first >= 224 ||
+      (first === 100 && second >= 64 && second <= 127) ||
+      (first === 169 && second === 254) ||
+      (first === 172 && second >= 16 && second <= 31) ||
+      (first === 192 && second === 168) ||
+      (first === 198 && (second === 18 || second === 19))
+    );
+  }
+  if (version === 6) {
+    const normalized = ip.toLowerCase();
+    return normalized !== "::" && normalized !== "::1" &&
+      !normalized.startsWith("fc") && !normalized.startsWith("fd") &&
+      !normalized.startsWith("fe8") && !normalized.startsWith("fe9") &&
+      !normalized.startsWith("fea") && !normalized.startsWith("feb");
+  }
+  return false;
 }
 
 export async function recordAuditEventSafely(

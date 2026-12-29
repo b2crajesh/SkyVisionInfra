@@ -294,6 +294,7 @@ model AuditLog {
   outcome         String
   changedFields   String[] @default([])
   ipAddress       String?
+  location        String?
   userAgent       String?
   deviceType      String?
   createdAt       DateTime @default(now())

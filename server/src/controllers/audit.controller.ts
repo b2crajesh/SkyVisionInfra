@@ -44,6 +44,7 @@ export async function listAuditLogs(
         { resourceType: { contains: search, mode: "insensitive" } },
         { resourceId: { contains: search, mode: "insensitive" } },
         { ipAddress: { contains: search, mode: "insensitive" } },
+        { location: { contains: search, mode: "insensitive" } },
       ];
     }
 
@@ -76,6 +77,7 @@ export async function listAuditLogs(
         outcome: log.outcome,
         changedFields: log.changedFields,
         ipAddress: log.ipAddress,
+        location: log.location,
         userAgent: log.userAgent,
         deviceType: log.deviceType,
         createdAt: log.createdAt.toISOString(),

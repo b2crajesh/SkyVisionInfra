@@ -28,10 +28,12 @@ export default function PrivacyPolicy() {
             For security and accountability, we record authenticated account
             changes and sign-in events, including the event time, account and
             record identifiers, changed field names (not field values), source
-            IP address, and browser/device user-agent details. Administrators
-            can review all audit records; associates can review activity for
-            their own account. Audit records are automatically deleted after
-            one year.
+            IP address, approximate city/region/country derived from that IP,
+            and browser/device user-agent details. The IP is sent to an IP
+            geolocation provider to estimate the location; results may be
+            inaccurate. Administrators can review all audit records; associates
+            can review activity for their own account. Audit records are
+            automatically deleted after one year.
           </p>
           <p>
             When an associate account is deleted, a restricted administrative

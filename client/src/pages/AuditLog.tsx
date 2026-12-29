@@ -24,6 +24,7 @@ interface AuditLogEntry {
   outcome: "SUCCESS" | "FAILURE";
   changedFields: string[];
   ipAddress: string | null;
+  location: string | null;
   userAgent: string | null;
   deviceType: string | null;
   createdAt: string;
@@ -128,6 +129,7 @@ const baseColumns: Column<AuditLogEntry>[] = [
     render: (entry) => (
       <div className="max-w-64">
         <p>{entry.ipAddress ?? "IP unavailable"}</p>
+        <p className="mt-0.5 text-xs text-charcoal/55">Approx. location: {entry.location ?? "Unavailable"}</p>
         <p className="mt-0.5 text-xs text-charcoal/55">{entry.deviceType ?? "Unknown device"}</p>
         <p
           className="mt-0.5 truncate text-xs text-charcoal/55"
@@ -219,7 +221,7 @@ export default function AuditLogPage({ navItems }: { navItems: DashboardNavItem[
         <div className="mb-4 grid gap-3 md:grid-cols-[minmax(14rem,1fr)_auto_auto]">
           <label>
             <span className="mb-1.5 block text-xs font-semibold text-charcoal/70">
-              Search user, action, record, or IP
+              Search user, action, record, IP, or location
             </span>
             <input
               type="search"
