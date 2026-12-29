@@ -15,6 +15,7 @@ export async function sendAdminPasswordRecoveryEmail(
 
   try {
     const { messageId } = await sendEmail({
+      from: "support@skyvisioninfra.com",
       to: recipient,
       subject: "Admin password reset",
       text: [

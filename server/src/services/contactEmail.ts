@@ -60,6 +60,7 @@ export async function sendContactEmail(
   logInfo("contact.email.attempt_started");
   const results = await Promise.allSettled([
     sendEmail({
+      from: "support@skyvisioninfra.com",
       to: recipient,
       replyTo: contact.email,
       subject: `Website contact form: ${subject}`,
@@ -67,6 +68,7 @@ export async function sendContactEmail(
       html: supportMessageHtml,
     }),
     sendEmail({
+      from: "support@skyvisioninfra.com",
       to: contact.email,
       replyTo: recipient,
       subject: `We received your message: ${subject}`,

@@ -19,6 +19,7 @@ export async function sendMemberCredentialsEmail(
 ): Promise<CredentialDeliveryStatus> {
   try {
     const { messageId } = await sendEmail({
+      from: "support@skyvisioninfra.com",
       to: email,
       subject: "Your Sky Vision Infra associate login credentials",
       text: [
