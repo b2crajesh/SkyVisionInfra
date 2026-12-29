@@ -74,6 +74,21 @@ export interface Sale {
   saleDate: string;
 }
 
+export type PropertyStatus = "DRAFT" | "AVAILABLE" | "RESERVED" | "SOLD";
+
+export interface PropertyListing {
+  id: string;
+  title: string;
+  location: string;
+  description: string;
+  size: string;
+  price: string | null;
+  status: PropertyStatus;
+  imageUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DashboardSummary {
   totalMembers: number;
   pendingReferralCount: number;

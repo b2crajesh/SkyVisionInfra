@@ -8,11 +8,12 @@ export default function Disclaimer() {
         <SectionHeading eyebrow="Legal" title="Disclaimer" />
         <div className="space-y-4 text-sm text-charcoal/70">
           <p>
-            Property listings shown on this website, including those on our
-            Properties page, are illustrative examples of the type of
-            projects Sky Vision Infra & Developers undertakes. They do not
-            represent current, live inventory, guaranteed availability, or an
-            offer for sale.
+            Property listings on our Properties page are provided for
+            information. Availability and pricing can change and should be
+            confirmed directly with our team. Website content does not
+            constitute an offer for sale; prospective buyers should verify
+            property details and complete their own due diligence before
+            making a commitment.
           </p>
           <p>
             Any commission or income potential referenced on this website or

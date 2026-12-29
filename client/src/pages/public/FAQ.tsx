@@ -22,7 +22,7 @@ const faqs = [
   {
     question: "Are the properties shown on the website currently available?",
     answer:
-      "The properties listed on our Properties page are illustrative examples of our development work and do not represent live, current inventory. Please contact our sales team for up-to-date availability.",
+      "Listings marked available, reserved, or sold reflect their current status on our Properties page. Availability and pricing can change, so contact our sales team to confirm current details.",
   },
   {
     question: "How are commissions calculated?",

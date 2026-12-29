@@ -221,8 +221,8 @@ and incident-response controls.
 - No automated test suite (unit/integration/e2e) yet.
 - No password-reset/forgot-password flow for members (admin re-provisioning
   only).
-- No file/image upload for property listings (Properties page uses static
-  placeholder content, explicitly marked illustrative).
+- Property listings are managed from the admin Properties page. Configure the
+  existing Cloudflare R2 settings to enable property image uploads.
 - No pagination caching / infinite-scroll optimizations — pagination is
   simple offset-based.
 - Rate limiting is in-memory (per process); for multi-instance production

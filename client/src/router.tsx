@@ -31,6 +31,7 @@ import AdminSales from "./pages/admin/Sales";
 import AdminAddSale from "./pages/admin/AddSale";
 import AdminReports from "./pages/admin/Reports";
 import AdminSettings from "./pages/admin/Settings";
+import AdminProperties from "./pages/admin/Properties";
 import { adminNavItems } from "./pages/admin/adminNav";
 
 import MemberDashboard from "./pages/member/Dashboard";
@@ -167,6 +168,14 @@ export default function AppRouter() {
         element={
           <ProtectedRoute role="admin">
             <AdminSettings />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/properties"
+        element={
+          <ProtectedRoute role="admin">
+            <AdminProperties />
           </ProtectedRoute>
         }
       />

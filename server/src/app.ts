@@ -19,6 +19,7 @@ import rankRoutes from "./routes/rank.routes";
 import dashboardRoutes from "./routes/dashboard.routes";
 import contactRoutes from "./routes/contact.routes";
 import commissionRoutes from "./routes/commission.routes";
+import propertyRoutes from "./routes/property.routes";
 
 export function createApp(): Application {
   const app = express();
@@ -26,6 +27,9 @@ export function createApp(): Application {
     env.R2_ACCOUNT_ID && env.R2_BUCKET
       ? `https://${env.R2_BUCKET}.${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
       : undefined;
+  const r2ApiOrigin = env.R2_ACCOUNT_ID
+    ? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
+    : undefined;
 
   app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
   app.use(morgan("combined", { stream: accessLogStream }));
@@ -33,7 +37,7 @@ export function createApp(): Application {
     helmet({
       contentSecurityPolicy: {
         directives: {
-          imgSrc: ["'self'", "data:", ...(r2ImageOrigin ? [r2ImageOrigin] : [])],
+          imgSrc: ["'self'", "data:", ...new Set([r2ImageOrigin, r2ApiOrigin].filter((origin): origin is string => Boolean(origin)))],
         },
       },
       strictTransportSecurity: {
@@ -86,6 +90,7 @@ export function createApp(): Application {
   app.use("/api/dashboard", dashboardRoutes);
   app.use("/api/contact", contactRoutes);
   app.use("/api/commissions", commissionRoutes);
+  app.use("/api/properties", propertyRoutes);
 
   const clientBuildPath = path.resolve(__dirname, "../../client/dist");
   if (existsSync(clientBuildPath)) {

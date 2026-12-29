@@ -8,6 +8,7 @@ export const adminNavItems: DashboardNavItem[] = [
   { to: "/admin/referrals", label: "Referral Requests", icon: "associates" },
   { to: "/admin/sales", label: "Sales", icon: "sales" },
   { to: "/admin/sales/new", label: "Add Sale", icon: "add-sale" },
+  { to: "/admin/properties", label: "Properties", icon: "properties" },
   { to: "/admin/reports", label: "Reports", icon: "reports" },
   { to: "/admin/audit-log", label: "Audit Log", icon: "audit" },
   { to: "/admin/settings", label: "Settings", icon: "settings" },

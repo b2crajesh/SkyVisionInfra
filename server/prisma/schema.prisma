@@ -54,6 +54,13 @@ enum LedgerEntrySource {
   COMMISSION
 }
 
+enum PropertyStatus {
+  DRAFT
+  AVAILABLE
+  RESERVED
+  SOLD
+}
+
 model User {
   id                 String        @id @default(uuid())
   userId             String        @unique
@@ -252,6 +259,21 @@ model ContactMessage {
   subject   String
   message   String
   createdAt DateTime @default(now())
+}
+
+model Property {
+  id          String         @id @default(uuid())
+  title       String
+  location    String
+  description String          @default("")
+  size        String
+  price       String?
+  status      PropertyStatus @default(DRAFT)
+  imageKey    String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status, updatedAt])
 }
 
 model AuditLog {
