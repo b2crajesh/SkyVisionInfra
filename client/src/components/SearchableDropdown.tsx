@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import LoadingSpinner from "./ui/LoadingSpinner";
+import AnimatedIcon from "./AnimatedIcon";
 
 export interface DropdownOption {
   id: string;
@@ -72,7 +73,7 @@ export default function SearchableDropdown({
       </label>
       <div className="relative">
         <input
-          className={`w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-navy shadow-sm transition placeholder:text-charcoal/40 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 ${
+          className={`w-full rounded-xl border bg-white px-3 py-2.5 pr-10 text-sm text-navy shadow-sm transition placeholder:text-charcoal/40 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 ${
             error ? "border-red-500" : "border-slate-200"
           }`}
           placeholder={placeholder}
@@ -80,6 +81,20 @@ export default function SearchableDropdown({
           onFocus={() => setOpen(true)}
           onChange={(e) => handleChange(e.target.value)}
         />
+        {query ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => handleChange("")}
+            className="absolute inset-y-0 right-2 flex w-8 items-center justify-center text-charcoal/55 hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
+          >
+            <AnimatedIcon name="search" active className="h-4 w-4" />
+          </button>
+        ) : (
+          <span className="pointer-events-none absolute inset-y-0 right-2 flex w-8 items-center justify-center text-charcoal/45">
+            <AnimatedIcon name="search" className="h-4 w-4" />
+          </span>
+        )}
         {open && (
           <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-black/10 bg-white shadow-lg">
             {loading && (

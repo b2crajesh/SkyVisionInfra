@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useToast } from "./ToastProvider";
 import Button from "./ui/Button";
+import AnimatedIcon from "./AnimatedIcon";
 import { api } from "../lib/api";
 
 interface DownloadIdCardButtonProps {
@@ -16,8 +17,10 @@ export default function DownloadIdCardButton({
 }: DownloadIdCardButtonProps) {
   const { toast } = useToast();
   const [downloading, setDownloading] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
 
   const handleDownload = async () => {
+    setDownloaded(false);
     setDownloading(true);
     try {
       const { data } = await api.get<Blob>(endpoint, { responseType: "blob" });
@@ -28,6 +31,8 @@ export default function DownloadIdCardButton({
       document.body.appendChild(link);
       link.click();
       link.remove();
+      setDownloaded(true);
+      window.setTimeout(() => setDownloaded(false), 1200);
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       toast("Unable to download the associate ID card. Please try again.", "error");
@@ -44,7 +49,10 @@ export default function DownloadIdCardButton({
       disabled={downloading}
       onClick={handleDownload}
     >
-      {downloading ? "Preparing PDF..." : "Download ID card"}
+      <span className="inline-flex items-center gap-2">
+        <AnimatedIcon name="download" active={downloaded} className="h-4 w-4" />
+        {downloading ? "Preparing PDF..." : "Download ID card"}
+      </span>
     </Button>
   );
 }

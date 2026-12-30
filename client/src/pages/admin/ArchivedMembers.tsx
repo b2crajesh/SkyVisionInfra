@@ -9,6 +9,7 @@ import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
 import type { ArchivedMember } from "../../lib/types";
 import { formatDate } from "../../lib/format";
+import AnimatedSearchInput from "../../components/AnimatedSearchInput";
 
 const PAGE_SIZE = 25;
 
@@ -113,13 +114,12 @@ function ArchiveList() {
             <label htmlFor="archived-associate-search" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
               Search by name or associate code
             </label>
-            <input
+            <AnimatedSearchInput
               id="archived-associate-search"
-              type="search"
               value={search}
-              onChange={(event) => {
+              onChange={(value) => {
                 setPage(1);
-                setSearch(event.target.value);
+                setSearch(value);
               }}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy shadow-sm outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
               placeholder="Name or code"

@@ -5,6 +5,7 @@ import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
 import { useAuth } from "../lib/auth-context";
 import { api } from "../lib/api";
+import AnimatedSearchInput from "../components/AnimatedSearchInput";
 
 interface AuditLogEntry {
   id: string;
@@ -223,12 +224,11 @@ export default function AuditLogPage({ navItems }: { navItems: DashboardNavItem[
             <span className="mb-1.5 block text-xs font-semibold text-charcoal/70">
               Search user, action, record, IP, or location
             </span>
-            <input
-              type="search"
+            <AnimatedSearchInput
               value={search}
-              onChange={(event) => {
+              onChange={(value) => {
                 setPage(1);
-                setSearch(event.target.value);
+                setSearch(value);
               }}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none focus:border-gold focus:ring-2 focus:ring-gold/15"
             />

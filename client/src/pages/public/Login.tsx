@@ -5,6 +5,7 @@ import PublicLayout from "../../components/PublicLayout";
 import Card from "../../components/ui/Card";
 import FormField from "../../components/FormField";
 import Button from "../../components/ui/Button";
+import AnimatedIcon from "../../components/AnimatedIcon";
 import { useAuth } from "../../lib/auth-context";
 import type { Role } from "../../lib/types";
 
@@ -104,8 +105,9 @@ export default function Login() {
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
                   onClick={() => setShowPassword((visible) => !visible)}
-                  className="absolute inset-y-0 right-3 my-auto h-fit text-xs font-semibold text-gold hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  className="absolute inset-y-0 right-3 my-auto flex h-fit items-center gap-1 text-xs font-semibold text-gold hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
+                  <AnimatedIcon name="unlock" active={showPassword} className="h-4 w-4" />
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>

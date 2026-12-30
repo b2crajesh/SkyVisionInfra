@@ -5,6 +5,7 @@ import SectionHeading from "../../components/ui/SectionHeading";
 import Card from "../../components/ui/Card";
 import FormField from "../../components/FormField";
 import Button from "../../components/ui/Button";
+import AnimatedIcon from "../../components/AnimatedIcon";
 import Reveal from "../../components/Reveal";
 import { api } from "../../lib/api";
 import { useToast } from "../../components/ToastProvider";
@@ -130,7 +131,10 @@ export default function Contact() {
                   )}
                 </div>
                 <Button type="submit" disabled={submitting}>
-                  {submitting ? "Sending..." : "Send Message"}
+                  <span className="inline-flex items-center gap-2">
+                    <AnimatedIcon name="send" active={submitting} className="h-4 w-4" />
+                    {submitting ? "Sending..." : "Send Message"}
+                  </span>
                 </Button>
               </form>
             </Card>

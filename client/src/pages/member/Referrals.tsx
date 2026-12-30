@@ -3,6 +3,7 @@ import axios from "axios";
 import DashboardLayout from "../../components/DashboardLayout";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
+import AnimatedIcon from "../../components/AnimatedIcon";
 import Badge from "../../components/ui/Badge";
 import FormField from "../../components/FormField";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
@@ -368,7 +369,10 @@ export default function Referrals() {
               </span>
             </label>
             <Button type="submit" disabled={submitting || !consentConfirmed || Boolean(photoError)}>
-              {submitting ? "Submitting..." : "Submit for review"}
+              <span className="inline-flex items-center gap-2">
+                <AnimatedIcon name="send" active={submitting} className="h-4 w-4" />
+                {submitting ? "Submitting..." : "Submit for review"}
+              </span>
             </Button>
           </form>
         </Card>

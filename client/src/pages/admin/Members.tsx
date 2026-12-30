@@ -10,6 +10,7 @@ import type { Member } from "../../lib/types";
 import Badge from "../../components/ui/Badge";
 import AssociateAvatar from "../../components/AssociateAvatar";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
+import AnimatedSearchInput from "../../components/AnimatedSearchInput";
 
 const PAGE_SIZE = 10;
 
@@ -145,15 +146,14 @@ export default function Members() {
             <label htmlFor="member-search" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
               Search associates
             </label>
-            <input
+            <AnimatedSearchInput
               id="member-search"
-              type="search"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy shadow-sm outline-none transition placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/20"
               placeholder="Search by name or associate code"
               value={search}
-              onChange={(e) => {
+              onChange={(value) => {
                 setPage(1);
-                setSearch(e.target.value);
+                setSearch(value);
               }}
             />
           </div>

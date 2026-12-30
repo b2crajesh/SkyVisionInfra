@@ -13,6 +13,7 @@ import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { useToast } from "../../components/ToastProvider";
 import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
+import AnimatedSearchInput from "../../components/AnimatedSearchInput";
 import type { Sale, SponsorOption } from "../../lib/types";
 import { formatDate } from "../../lib/format";
 import {
@@ -323,15 +324,14 @@ export default function Sales() {
             <label htmlFor="sales-search" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
               Plot reference
             </label>
-            <input
+            <AnimatedSearchInput
               id="sales-search"
-              type="search"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy shadow-sm outline-none transition placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/20"
               placeholder="Search plot reference"
               value={search}
-              onChange={(event) => {
+              onChange={(value) => {
                 setPage(1);
-                setSearch(event.target.value);
+                setSearch(value);
               }}
             />
           </div>

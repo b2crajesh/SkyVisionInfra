@@ -9,6 +9,7 @@ import { formatDate } from "../../lib/format";
 import { isDateInRange } from "../../lib/dateRange";
 import { formatAssociateReportIdentity, printReport } from "../../lib/printReport";
 import { useAuth } from "../../lib/auth-context";
+import AnimatedSearchInput from "../../components/AnimatedSearchInput";
 
 type CommissionSortKey =
   | "sourceMember"
@@ -225,10 +226,9 @@ export default function CommissionHistory() {
           <div className="flex flex-wrap gap-2 sm:justify-end">
             <label className="relative block w-full sm:max-w-xs">
               <span className="sr-only">Search commission history</span>
-              <input
-                type="search"
+              <AnimatedSearchInput
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={setSearch}
                 placeholder="Search name, code, type, or date"
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-navy outline-none transition placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/15"
               />

@@ -9,6 +9,7 @@ import { adminNavItems } from "./adminNav";
 import { api } from "../../lib/api";
 import type { Commission, DashboardSummary, Sale } from "../../lib/types";
 import { formatDate } from "../../lib/format";
+import AnimatedSearchInput from "../../components/AnimatedSearchInput";
 import {
   closePrintWindow,
   fetchAllPages,
@@ -561,15 +562,15 @@ export default function Reports() {
         <label htmlFor="report-sales-search" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
           Search sales
         </label>
-        <input
+        <AnimatedSearchInput
           id="report-sales-search"
-          type="search"
-          className="mb-4 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy shadow-sm outline-none transition placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/20 sm:max-w-md"
+          containerClassName="mb-4 w-full sm:max-w-md"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy shadow-sm outline-none transition placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/20"
           placeholder="Associate name, associate code, or plot reference"
           value={salesSearch}
-          onChange={(event) => {
+          onChange={(value) => {
             setSalesPage(1);
-            setSalesSearch(event.target.value);
+            setSalesSearch(value);
           }}
         />
         <DataTable
@@ -623,15 +624,14 @@ export default function Reports() {
             <label htmlFor="report-commission-search" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
               Search commissions
             </label>
-            <input
+            <AnimatedSearchInput
               id="report-commission-search"
-              type="search"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy shadow-sm outline-none transition placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/20"
               placeholder="Recipient or source associate name/code"
               value={commissionSearch}
-              onChange={(event) => {
+              onChange={(value) => {
                 setCommissionPage(1);
-                setCommissionSearch(event.target.value);
+                setCommissionSearch(value);
               }}
             />
           </div>
