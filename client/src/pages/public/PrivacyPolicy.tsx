@@ -31,8 +31,7 @@ export default function PrivacyPolicy() {
             IP address, approximate city/region/country derived from that IP,
             and browser/device user-agent details. The IP is sent to an IP
             geolocation provider to estimate the location; results may be
-            inaccurate. Administrators can review all audit records; associates
-            can review activity for their own account. Audit records are
+            inaccurate. Administrators can review audit records, which are
             automatically deleted after one year.
           </p>
           <p>

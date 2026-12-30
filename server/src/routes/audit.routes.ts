@@ -9,7 +9,7 @@ const router = Router();
 router.get(
   "/",
   authenticate,
-  authorize("ADMIN", "MEMBER"),
+  authorize("ADMIN"),
   validate({ query: auditLogsQuerySchema }),
   listAuditLogs
 );

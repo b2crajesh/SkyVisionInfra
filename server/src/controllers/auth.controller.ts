@@ -152,11 +152,6 @@ function setAuthCookie(res: Response, token: string) {
   });
 }
 
-function logLoginDiagnostic(event: string, details: Record<string, unknown> = {}): void {
-  // eslint-disable-next-line no-console
-  console.log(`[LOGIN] ${event} ${JSON.stringify(details)}`);
-}
-
 export async function login(
   req: Request<unknown, unknown, LoginInput>,
   res: Response,
@@ -164,7 +159,6 @@ export async function login(
 ): Promise<void> {
   let phase = "user_lookup";
   let auditActor: AuditActor | null = null;
-  logLoginDiagnostic("attempt_started");
   try {
     const { userId, password } = req.body;
 
@@ -182,18 +176,12 @@ export async function login(
           memberCode: user.member?.memberCode ?? null,
         }
       : null;
-    logLoginDiagnostic("user_lookup_complete", {
-      found: Boolean(user),
-      active: user?.status === "ACTIVE",
-    });
-
     if (!user || user.status !== "ACTIVE") {
       throw new ApiError(401, "Invalid credentials");
     }
 
     phase = "password_verification";
     const valid = await comparePassword(password, user.passwordHash);
-    logLoginDiagnostic("password_verification_complete", { valid });
     if (!valid) {
       throw new ApiError(401, "Invalid credentials");
     }
@@ -205,12 +193,10 @@ export async function login(
       role: user.role,
       memberId: user.member?.id,
     });
-    logLoginDiagnostic("token_signing_complete");
 
     phase = "session_cookie";
     setAuthCookie(res, token);
     issueCsrfCookie(res);
-    logLoginDiagnostic("session_cookies_issued");
 
     phase = "response";
     await recordAuditEventSafely(req, {
@@ -233,7 +219,6 @@ export async function login(
         mustChangePassword: user.mustChangePassword,
       },
     });
-    logLoginDiagnostic("attempt_succeeded", { role: user.role });
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       await recordAuditEventSafely(req, {
@@ -251,25 +236,10 @@ export async function login(
       typeof err === "object" && err !== null && "code" in err && typeof err.code === "string"
         ? err.code
         : undefined;
-    const errorMessage =
-      err instanceof Error
-        ? err.message
-            .replace(/(postgres(?:ql)?:\/\/[^:\s]+:)[^@\s]+@/gi, "$1[REDACTED]@")
-            .replace(/(password\s*[=:]\s*)[^\s,;]+/gi, "$1[REDACTED]")
-        : undefined;
-
     if (err instanceof ApiError) {
-      logLoginDiagnostic("attempt_rejected", { phase, status: err.status, ...correlation });
       logWarning("auth.login.rejected", { status: err.status, ...correlation });
     } else {
-      logLoginDiagnostic("attempt_failed", {
-        phase,
-        errorName,
-        errorCode,
-        errorMessage,
-        ...correlation,
-      });
-      logError("auth.login.failed", err, { phase, ...correlation });
+      logError("auth.login.failed", err, { phase, errorName, errorCode, ...correlation });
     }
     next(err);
   }

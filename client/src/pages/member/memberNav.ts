@@ -7,6 +7,5 @@ export const memberNavItems: DashboardNavItem[] = [
   { to: "/member/ledger", label: "My Ledger", icon: "ledger" },
   { to: "/member/sales-history", label: "Sales History", icon: "sales-history" },
   { to: "/member/commission-history", label: "Commission History", icon: "commission-history" },
-  { to: "/member/audit-log", label: "My Audit Log", icon: "audit" },
   { to: "/member/profile", label: "My Profile", icon: "profile" },
 ];

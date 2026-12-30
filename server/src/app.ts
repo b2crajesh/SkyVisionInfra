@@ -31,8 +31,11 @@ export function createApp(): Application {
     ? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
     : undefined;
 
-  app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
-  app.use(morgan("combined", { stream: accessLogStream }));
+  morgan.token("safe-url", (req) => req.path);
+  const safeAccessLogFormat =
+    ':remote-addr - :remote-user [:date[clf]] ":method :safe-url HTTP/:http-version" :status :res[content-length] ":user-agent"';
+  app.use(morgan(safeAccessLogFormat));
+  app.use(morgan(safeAccessLogFormat, { stream: accessLogStream }));
   app.use(
     helmet({
       contentSecurityPolicy: {

@@ -238,15 +238,6 @@ export default function AppRouter() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/member/audit-log"
-        element={
-          <ProtectedRoute role="member">
-            <AuditLogPage navItems={memberNavItems} />
-          </ProtectedRoute>
-        }
-      />
-
       <Route path="*" element={<Home />} />
       </Routes>
     </>
