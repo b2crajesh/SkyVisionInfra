@@ -3,6 +3,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AuditLogPage from "./pages/AuditLog";
 
 import Home from "./pages/public/Home";
+import WhatsNew from "./pages/public/WhatsNew";
 import About from "./pages/public/About";
 import Services from "./pages/public/Services";
 import Properties from "./pages/public/Properties";
@@ -53,6 +54,7 @@ export default function AppRouter() {
       <Route path="/about" element={<About />} />
       <Route path="/services" element={<Services />} />
       <Route path="/properties" element={<Properties />} />
+      <Route path="/whats-new" element={<WhatsNew />} />
       <Route path="/projects" element={<Projects />} />
       <Route path="/how-it-works" element={<HowItWorks />} />
       <Route path="/membership" element={<Membership />} />

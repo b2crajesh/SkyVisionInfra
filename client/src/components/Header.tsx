@@ -8,6 +8,7 @@ const navLinks = [
   { to: "/about", label: "About" },
   { to: "/services", label: "Services" },
   { to: "/properties", label: "Properties" },
+  { to: "/whats-new", label: "What’s New" },
   { to: "/membership", label: "Membership" },
   { to: "/how-it-works", label: "How It Works" },
   { to: "/faq", label: "FAQ" },

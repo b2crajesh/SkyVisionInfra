@@ -37,6 +37,8 @@ export function createApp(): Application {
     helmet({
       contentSecurityPolicy: {
         directives: {
+          frameSrc: ["'self'", "https://www.facebook.com"],
+          scriptSrc: ["'self'", "https://connect.facebook.net"],
           imgSrc: ["'self'", "data:", ...new Set([r2ImageOrigin, r2ApiOrigin].filter((origin): origin is string => Boolean(origin)))],
         connectSrc: ["'self'", "https://api.open-meteo.com", "https://photon.komoot.io"],
         },
