@@ -2,6 +2,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, Relationship } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
+import { generateTempPassword } from "../src/utils/password";
 
 dotenv.config();
 
@@ -23,8 +24,15 @@ const RANKS = [
   { name: "Ambassador", sortOrder: 6, commissionPercentage: 10 },
 ];
 
-const ADMIN_USER_ID = "admin";
-const ADMIN_PASSWORD = "Admin@12345";
+const ADMIN_USER_ID = process.env.SEED_ADMIN_USER_ID ?? "admin";
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD;
+
+if (process.env.NODE_ENV === "production") {
+  throw new Error("The development seed is disabled in production");
+}
+if (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12) {
+  throw new Error("Set SEED_ADMIN_PASSWORD to a unique password of at least 12 characters");
+}
 
 async function hash(pw: string) {
   return bcrypt.hash(pw, 10);
@@ -62,6 +70,7 @@ async function main() {
       passwordHash: adminPasswordHash,
       role: "ADMIN",
       status: "ACTIVE",
+      mustChangePassword: true,
     },
     update: {},
   });
@@ -110,11 +119,10 @@ async function main() {
     },
   ];
 
-  const createdCreds: Array<{ userId: string; password: string; name: string }> = [];
   const memberIdByCode: Record<string, string> = {};
 
   for (const dm of demoMembers) {
-    const tempPassword = `Svi@${dm.code.slice(-4)}9`;
+    const tempPassword = generateTempPassword(24);
     const passwordHash = await hash(tempPassword);
 
     const existingUser = await prisma.user.findUnique({ where: { userId: dm.code } });
@@ -123,7 +131,13 @@ async function main() {
       userId = existingUser.id;
     } else {
       const user = await prisma.user.create({
-        data: { userId: dm.code, passwordHash, role: "MEMBER", status: "ACTIVE" },
+        data: {
+          userId: dm.code,
+          passwordHash,
+          role: "MEMBER",
+          status: "ACTIVE",
+          mustChangePassword: true,
+        },
       });
       userId = user.id;
     }
@@ -150,7 +164,6 @@ async function main() {
     });
 
     memberIdByCode[dm.code] = member.id;
-    createdCreds.push({ userId: dm.code, password: tempPassword, name: dm.name });
   }
 
   await prisma.memberCodeCounter.update({ where: { id: 1 }, data: { current: demoMembers.length } });
@@ -181,15 +194,7 @@ async function main() {
     }
   }
 
-  console.log("\n================ SEED COMPLETE ================");
-  console.log("ADMIN LOGIN");
-  console.log(`  userId:   ${ADMIN_USER_ID}`);
-  console.log(`  password: ${ADMIN_PASSWORD}`);
-  console.log("\nDEMO MEMBER LOGINS (temp passwords)");
-  for (const c of createdCreds) {
-    console.log(`  ${c.name} -> userId: ${c.userId} | password: ${c.password}`);
-  }
-  console.log("=================================================\n");
+  console.log("Seed complete. Credentials are not printed; use the configured admin secret and reset demo accounts through the admin UI.");
 }
 
 main()

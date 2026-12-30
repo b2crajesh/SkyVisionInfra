@@ -43,13 +43,13 @@ export const updateMemberSchema = createMemberSchema.partial();
 export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;
 
 export const listMembersQuerySchema = z.object({
-  search: z.string().optional(),
+  search: z.string().trim().max(100).optional(),
   status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"]).optional(),
   createdFrom: z.string().datetime().optional(),
   createdBefore: z.string().datetime().optional(),
   sortBy: z.enum(["name", "createdAt", "memberCode", "bookingAmount"]).optional(),
   sortOrder: z.enum(["asc", "desc"]).optional(),
-  page: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().positive().max(1000).optional(),
   pageSize: z.coerce.number().int().positive().max(100).optional(),
   forSponsor: z
     .union([z.literal("true"), z.literal("false")])

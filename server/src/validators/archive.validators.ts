@@ -6,7 +6,7 @@ export const deleteMemberSchema = z.object({
 
 export const archivedMembersQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),
-  page: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().positive().max(1000).optional(),
   pageSize: z.coerce.number().int().positive().max(100).optional(),
 });
 

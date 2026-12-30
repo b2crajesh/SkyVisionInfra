@@ -24,8 +24,12 @@ export default function ChangePasswordCard({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    if (newPassword.length < 8) {
-      toast("New password must be at least 8 characters.", "error");
+    if (
+      newPassword.length < 12 ||
+      newPassword.length > 72 ||
+      new TextEncoder().encode(newPassword).length > 72
+    ) {
+      toast("New password must be 12 to 72 characters and at most 72 UTF-8 bytes.", "error");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -132,14 +136,14 @@ export default function ChangePasswordCard({
               <div className="flex items-end pb-4">{submitButton}</div>
             </div>
             <p className="text-xs text-charcoal/55">
-              Use at least 8 characters. Your new password must match the confirmation.
+              Use 12 to 72 characters. Your new password must match the confirmation.
             </p>
           </>
         ) : (
           <>
             {fields}
             <p className="-mt-1 mb-4 text-xs text-charcoal/55">
-              Use at least 8 characters. Your new password must match the confirmation.
+              Use 12 to 72 characters. Your new password must match the confirmation.
             </p>
             {submitButton}
           </>

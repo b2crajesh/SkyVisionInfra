@@ -132,10 +132,7 @@ const baseColumns: Column<AuditLogEntry>[] = [
         <p>{entry.ipAddress ?? "IP unavailable"}</p>
         <p className="mt-0.5 text-xs text-charcoal/55">Approx. location: {entry.location ?? "Unavailable"}</p>
         <p className="mt-0.5 text-xs text-charcoal/55">{entry.deviceType ?? "Unknown device"}</p>
-        <p
-          className="mt-0.5 truncate text-xs text-charcoal/55"
-          title={entry.userAgent ?? "User-agent unavailable"}
-        >
+        <p className="mt-0.5 truncate text-xs text-charcoal/55" title={entry.userAgent ?? "User-agent unavailable"}>
           {entry.userAgent ?? "User-agent unavailable"}
         </p>
       </div>

@@ -31,13 +31,14 @@ export function createApp(): Application {
     ? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
     : undefined;
 
-  morgan.token("safe-url", (req) => req.path);
+  morgan.token("safe-url", (req) => (req.url ?? "/").split("?", 1)[0]);
   const safeAccessLogFormat =
     ':remote-addr - :remote-user [:date[clf]] ":method :safe-url HTTP/:http-version" :status :res[content-length] ":user-agent"';
   app.use(morgan(safeAccessLogFormat));
   app.use(morgan(safeAccessLogFormat, { stream: accessLogStream }));
   app.use(
     helmet({
+      referrerPolicy: { policy: "no-referrer" },
       contentSecurityPolicy: {
         directives: {
           frameSrc: ["'self'", "https://www.facebook.com"],

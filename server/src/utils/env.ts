@@ -17,8 +17,9 @@ export const env = {
   JWT_SECRET: required("JWT_SECRET"),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "15m",
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
-  COOKIE_SECURE: (process.env.COOKIE_SECURE ?? "false").toLowerCase() === "true",
   isProduction: (process.env.NODE_ENV ?? "development") === "production",
+  COOKIE_SECURE: (process.env.NODE_ENV ?? "development") === "production" ||
+    (process.env.COOKIE_SECURE ?? "false").toLowerCase() === "true",
   WHATSAPP_ACCESS_TOKEN: process.env.WHATSAPP_ACCESS_TOKEN,
   WHATSAPP_PHONE_NUMBER_ID: process.env.WHATSAPP_PHONE_NUMBER_ID,
   WHATSAPP_API_VERSION: process.env.WHATSAPP_API_VERSION ?? "v21.0",

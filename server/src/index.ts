@@ -3,6 +3,7 @@ import { env } from "./utils/env";
 import { prisma } from "./utils/prisma";
 import { logError, logInfo } from "./utils/logger";
 import { purgeExpiredAuditLogs } from "./services/auditLog";
+import { purgeExpiredRateLimitBuckets } from "./middleware/rateLimit";
 
 async function start(): Promise<void> {
   // eslint-disable-next-line no-console
@@ -17,6 +18,7 @@ async function start(): Promise<void> {
       auditRetentionRunning = true;
       try {
         await purgeExpiredAuditLogs();
+        await purgeExpiredRateLimitBuckets();
       } catch (error) {
         logError("audit_log.retention.failed", error);
       } finally {

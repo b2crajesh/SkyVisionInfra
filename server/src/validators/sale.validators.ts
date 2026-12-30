@@ -21,14 +21,14 @@ export const saleIdParamsSchema = z.object({
 
 export const listSalesQuerySchema = z.object({
   memberId: z.string().uuid().optional(),
-  plotReference: z.string().optional(),
-  search: z.string().optional(),
+  plotReference: z.string().trim().max(100).optional(),
+  search: z.string().trim().max(100).optional(),
   dateFrom: z.string().optional(),
   dateTo: z.string().optional(),
   minAmount: z.coerce.number().nonnegative().optional(),
   maxAmount: z.coerce.number().nonnegative().optional(),
   sortBy: z.enum(["saleDate", "amount", "area", "rate", "createdAt", "plotReference"]).optional(),
   sortOrder: z.enum(["asc", "desc"]).optional(),
-  page: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().positive().max(1000).optional(),
   pageSize: z.coerce.number().int().positive().max(100).optional(),
 });

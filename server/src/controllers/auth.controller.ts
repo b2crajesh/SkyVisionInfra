@@ -77,7 +77,7 @@ export async function requestAdminPasswordRecovery(
       });
 
       const resetUrl = new URL("/reset-admin-password", env.CLIENT_ORIGIN);
-      resetUrl.searchParams.set("token", token);
+      resetUrl.hash = new URLSearchParams({ token }).toString();
       await sendAdminPasswordRecoveryEmail(resetUrl.toString());
     }
 
@@ -125,6 +125,7 @@ export async function resetAdminPassword(
         where: { id: resetToken.userId, role: "ADMIN", status: "ACTIVE" },
         data: { passwordHash, mustChangePassword: false },
       });
+      await tx.$executeRaw`UPDATE "User" SET "sessionVersion" = "sessionVersion" + 1 WHERE "id" = ${resetToken.userId}`;
       await tx.passwordResetToken.deleteMany({ where: { userId: resetToken.userId } });
       return true;
     });
@@ -179,6 +180,11 @@ export async function login(
     if (!user || user.status !== "ACTIVE") {
       throw new ApiError(401, "Invalid credentials");
     }
+    const sessionRows = await prisma.$queryRaw<Array<{ sessionVersion: number }>>`
+      SELECT "sessionVersion" AS "sessionVersion" FROM "User" WHERE "id" = ${user.id}
+    `;
+    const sessionVersion = sessionRows[0]?.sessionVersion;
+    if (sessionVersion === undefined) throw new ApiError(401, "Invalid credentials");
 
     phase = "password_verification";
     const valid = await comparePassword(password, user.passwordHash);
@@ -192,6 +198,7 @@ export async function login(
       userId: user.userId,
       role: user.role,
       memberId: user.member?.id,
+      sessionVersion,
     });
 
     phase = "session_cookie";
@@ -268,10 +275,20 @@ export async function changePassword(
     }
 
     const passwordHash = await hashPassword(newPassword);
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash, mustChangePassword: false },
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { passwordHash, mustChangePassword: false },
+      });
+      await tx.$executeRaw`UPDATE "User" SET "sessionVersion" = "sessionVersion" + 1 WHERE "id" = ${user.id}`;
     });
+    const sessionRows = await prisma.$queryRaw<Array<{ sessionVersion: number }>>`
+      SELECT "sessionVersion" AS "sessionVersion" FROM "User" WHERE "id" = ${user.id}
+    `;
+    const sessionVersion = sessionRows[0]?.sessionVersion;
+    if (sessionVersion === undefined) throw new ApiError(500, "Unable to refresh session");
+    setAuthCookie(res, signToken({ ...req.user, sessionVersion }));
+    issueCsrfCookie(res);
 
     res.json({ message: "Password updated" });
   } catch (err) {
@@ -287,6 +304,9 @@ export async function logout(req: Request, res: Response): Promise<void> {
     resourceId: req.user?.id,
     statusCode: 200,
   });
+  if (req.user) {
+    await prisma.$executeRaw`UPDATE "User" SET "sessionVersion" = "sessionVersion" + 1 WHERE "id" = ${req.user.id}`;
+  }
   res.clearCookie(TOKEN_COOKIE_NAME, { path: "/" });
   res.clearCookie("svi_csrf", { path: "/" });
   res.json({ message: "Logged out" });

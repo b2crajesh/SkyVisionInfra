@@ -30,12 +30,12 @@ export const reviewReferralSchema = z.object({
 
 export const listReferralsQuerySchema = z.object({
   status: z.enum(["PENDING", "APPROVED", "REJECTED", "CONVERTED"]).optional(),
-  page: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().positive().max(1000).optional(),
   pageSize: z.coerce.number().int().positive().max(100).optional(),
 });
 
 export const myReferralsQuerySchema = z.object({
-  page: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().positive().max(1000).optional(),
   pageSize: z.coerce.number().int().positive().max(100).optional(),
 });
 

@@ -39,10 +39,11 @@ npm run db:migrate
 # (equivalent to: cd server && npx prisma migrate dev --name init)
 
 # 5. Seed reference data + demo admin/members
+# Set SEED_ADMIN_PASSWORD in server/.env first (at least 12 characters).
 npm run db:seed
 # (equivalent to: cd server && npx prisma db seed)
-# This prints the seeded ADMIN login (userId/password) and demo MEMBER
-# userIds/temp-passwords to the console — copy them before they scroll away.
+# Seeded credentials are not printed. The admin password is the value of
+# SEED_ADMIN_PASSWORD; demo accounts require an admin password reset.
 
 # 6. Run both apps together
 npm run dev
@@ -59,8 +60,9 @@ Production CORS remains restricted to the exact `CLIENT_ORIGIN` value.
 
 ## Login
 
-- **Admin**: `userId: admin`, `password: Admin@12345` (seeded by
-  `server/prisma/seed.ts` — this is the source of truth if it's ever changed).
+- **Admin**: `userId: admin`, with the password configured as
+  `SEED_ADMIN_PASSWORD` before running the development seed. The seed is
+  disabled in production and requires a unique password of at least 12 chars.
 - **Members log in with their memberCode as the userId** (e.g. `SVI000001`),
   not a separate username. Every member is created with a random, one-time
   temporary password. When an admin uses **Add Member**, the temp password is
@@ -68,8 +70,8 @@ Production CORS remains restricted to the exact `CLIENT_ORIGIN` value.
   and cannot be retrieved again after that dialog is dismissed (an admin would
   need to reset it via the database / a future "reset password" feature).
   The seed script creates 3 demo members (`SVI000001`, `SVI000002`,
-  `SVI000003`) and prints each one's temp password to the console the same
-  way — copy them from the `npm run db:seed` output before they scroll away.
+  `SVI000003`). Their passwords are random and are not printed; reset them
+  through the admin UI before use.
 
 ## Key scripts
 
@@ -104,7 +106,7 @@ commit production values to `.env` files:
 | `JWT_SECRET` | A newly generated, long, random secret |
 | `JWT_EXPIRES_IN` | `15m` (or your chosen short-lived token policy) |
 | `CLIENT_ORIGIN` | `https://skyvisioninfra.com` |
-| `COOKIE_SECURE` | `true` |
+| `COOKIE_SECURE` | `true` in production (production always forces secure cookies) |
 | `CONTACT_FORM_RECIPIENT_EMAIL` | Inbox for contact-form submissions (required) |
 | `ADMIN_RECOVERY_EMAIL` | Inbox for admin password-recovery messages (required for recovery email) |
 | `R2_ACCOUNT_ID` | Cloudflare account ID for the R2 S3-compatible endpoint |
@@ -183,7 +185,7 @@ These migrations do not replace inspecting the target database.
   unless the database backup and migration history have been checked.
 - Do **not** run `prisma migrate dev`, `prisma db push`, `migrate reset`, or
   `npm run db:seed` against production. The seed script creates demo accounts
-  and contains a fixed development admin password.
+  and is explicitly disabled when `NODE_ENV=production`.
 
 ### Smoke-test
 
@@ -206,6 +208,11 @@ and incident-response controls.
 - JWT is issued on login and stored as an httpOnly cookie; a separate,
   readable CSRF cookie is echoed back as a header on state-changing requests
   (double-submit CSRF pattern).
+- Login and contact submission throttles use PostgreSQL-backed counters. Audit
+  records include actor name/member code, IP, approximate location, and user
+  agent; they are admin-readable and retained for one year. They are not tamper-proof
+  against database or host administrators; production deployments needing that
+  guarantee must forward them to independently controlled append-only storage.
 - Aadhaar/PAN numbers are stored in full but masked (`XXXX-XXXX-1234`) in
   every API response used by list/dashboard views — masking is centralized
   in `server/src/services/memberSerializer.ts` / `server/src/utils/mask.ts`.
@@ -225,8 +232,8 @@ and incident-response controls.
   existing Cloudflare R2 settings to enable property image uploads.
 - No pagination caching / infinite-scroll optimizations — pagination is
   simple offset-based.
-- Rate limiting is in-memory (per process); for multi-instance production
-  deployments, back it with Redis.
+- Login and contact-form rate limits use shared PostgreSQL counters, so they
+  apply across app instances. Keep the database available for these checks.
 - No end-to-end verification against a live Postgres instance was performed
   in this environment (no local Postgres available) — schema was validated
   with `prisma validate`/`prisma generate`, and both apps type-check/build

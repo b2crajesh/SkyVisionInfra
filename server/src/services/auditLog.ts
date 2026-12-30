@@ -106,7 +106,6 @@ export async function recordAuditEvent(
 async function resolveIpLocation(ipAddress: string): Promise<string | null> {
   const ip = ipAddress.replace(/^::ffff:/i, "").split("%")[0];
   if (!isPublicIp(ip)) return null;
-
   const cached = geolocationCache.get(ip);
   if (cached && cached.expiresAt > Date.now()) return cached.location;
   if (cached) geolocationCache.delete(ip);
@@ -118,7 +117,9 @@ async function resolveIpLocation(ipAddress: string): Promise<string | null> {
   if (!response.ok) throw new Error(`IP geolocation returned HTTP ${response.status}`);
   const result = (await response.json()) as IpGeolocationResponse;
   const location = result.success
-    ? [result.city, result.region, result.country].filter((part): part is string => Boolean(part?.trim())).join(", ") || null
+    ? [result.city, result.region, result.country]
+        .filter((part): part is string => Boolean(part?.trim()))
+        .join(", ") || null
     : null;
   if (geolocationCache.size >= MAX_GEOLOCATION_CACHE_ENTRIES) {
     const oldestKey = geolocationCache.keys().next().value;

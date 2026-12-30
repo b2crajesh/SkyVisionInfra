@@ -17,8 +17,8 @@ export const CSRF_HEADER = "x-csrf-token";
  *   session cookie exists for the browser to auto-attach. Truly public,
  *   unauthenticated endpoints (`POST /api/auth/login`, `POST /api/contact`)
  *   cannot be protected by a token the browser doesn't have yet, so they are
- *   exempted here; they are instead protected by rate limiting (login) and by
- *   having no side effects beyond creating a message record (contact).
+ *   exempted here; login and contact submissions are protected by shared
+ *   database-backed rate limits.
  * - GET/HEAD/OPTIONS are never checked since they must stay side-effect free.
  */
 export function issueCsrfCookie(res: Response): string {

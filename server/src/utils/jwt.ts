@@ -6,6 +6,7 @@ export interface JwtPayload {
   userId: string; // User.userId (login id)
   role: "ADMIN" | "MEMBER";
   memberId?: string;
+  sessionVersion: number;
 }
 
 export function signToken(payload: JwtPayload): string {
@@ -16,5 +17,15 @@ export function signToken(payload: JwtPayload): string {
 }
 
 export function verifyToken(token: string): JwtPayload {
-  return jwt.verify(token, env.JWT_SECRET) as JwtPayload;
+  const payload = jwt.verify(token, env.JWT_SECRET);
+  if (
+    !payload || typeof payload !== "object" ||
+    typeof payload.id !== "string" ||
+    typeof payload.userId !== "string" ||
+    (payload.role !== "ADMIN" && payload.role !== "MEMBER") ||
+    !Number.isInteger(payload.sessionVersion)
+  ) {
+    throw new Error("Invalid session token");
+  }
+  return payload as JwtPayload;
 }

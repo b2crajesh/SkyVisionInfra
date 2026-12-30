@@ -814,9 +814,12 @@ export async function resetMemberPassword(
     const tempPassword = generateTempPassword();
     const passwordHash = await hashPassword(tempPassword);
 
-    await prisma.user.update({
-      where: { id: member.userId },
-      data: { passwordHash, mustChangePassword: true },
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: member.userId },
+        data: { passwordHash, mustChangePassword: true },
+      });
+      await tx.$executeRaw`UPDATE "User" SET "sessionVersion" = "sessionVersion" + 1 WHERE "id" = ${member.userId}`;
     });
 
     const [email, whatsapp] = await Promise.all([

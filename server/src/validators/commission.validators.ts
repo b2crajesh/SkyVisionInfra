@@ -8,7 +8,7 @@ export const listCommissionsQuerySchema = z.object({
     .enum(["type", "baseAmount", "percentage", "amount", "tdsPercentage", "tdsAmount", "netAmount", "createdAt"])
     .optional(),
   sortOrder: z.enum(["asc", "desc"]).optional(),
-  page: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().positive().max(1000).optional(),
   pageSize: z.coerce.number().int().positive().max(100).optional(),
 });
 

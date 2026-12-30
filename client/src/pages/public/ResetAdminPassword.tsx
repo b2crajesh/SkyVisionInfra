@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import PublicLayout from "../../components/PublicLayout";
 import Card from "../../components/ui/Card";
 import FormField from "../../components/FormField";
@@ -8,14 +8,23 @@ import Button from "../../components/ui/Button";
 import { api } from "../../lib/api";
 
 export default function ResetAdminPassword() {
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const token = searchParams.get("token") ?? "";
+  const [token] = useState(() => {
+    const fragmentToken = new URLSearchParams(window.location.hash.slice(1)).get("token");
+    const legacyQueryToken = new URLSearchParams(window.location.search).get("token");
+    return fragmentToken ?? legacyQueryToken ?? "";
+  });
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (window.location.search || window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -28,8 +37,8 @@ export default function ResetAdminPassword() {
       setError("Passwords do not match.");
       return;
     }
-    if (newPassword.length < 12) {
-      setError("Password must be at least 12 characters.");
+    if (newPassword.length < 12 || newPassword.length > 72 || new TextEncoder().encode(newPassword).length > 72) {
+      setError("Password must be 12 to 72 characters and at most 72 UTF-8 bytes.");
       return;
     }
 

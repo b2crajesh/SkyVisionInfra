@@ -16,10 +16,11 @@ import {
   loginSchema,
 } from "../validators/auth.validators";
 import { authenticate, authenticateIfPresent } from "../middleware/auth";
+import { limitLoginAttempts } from "../middleware/rateLimit";
 
 const router = Router();
 
-router.post("/login", validate({ body: loginSchema }), login);
+router.post("/login", validate({ body: loginSchema }), limitLoginAttempts, login);
 router.post(
   "/admin/password-recovery",
   limitAdminPasswordRecovery,
