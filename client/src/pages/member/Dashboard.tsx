@@ -8,6 +8,7 @@ import { api } from "../../lib/api";
 import type { Member, MemberPerformanceSummary } from "../../lib/types";
 import { formatDate } from "../../lib/format";
 import WeatherPanel from "../../components/WeatherPanel";
+import AssociateMonthlyActivity from "../../components/AssociateMonthlyActivity";
 
 function formatINR(amount: number | string): string {
   return new Intl.NumberFormat("en-IN", {
@@ -294,6 +295,8 @@ export default function MemberDashboard() {
               ))}
             </div>
           </section>
+
+          <AssociateMonthlyActivity memberId={member.id} />
 
         </div>
       )}

@@ -189,5 +189,4 @@ router.post(
   validate({ params: idParamSchema }),
   resetMemberPassword
 );
-
 export default router;

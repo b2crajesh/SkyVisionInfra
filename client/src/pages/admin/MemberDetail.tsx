@@ -6,6 +6,7 @@ import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import MemberLedgerPanel from "../../components/MemberLedgerPanel";
+import AssociateMonthlyActivity from "../../components/AssociateMonthlyActivity";
 import MemberProfilePhoto from "../../components/MemberProfilePhoto";
 import DownloadIdCardButton from "../../components/DownloadIdCardButton";
 import DataTable, { type Column } from "../../components/DataTable";
@@ -101,9 +102,9 @@ export default function MemberDetail() {
   const [member, setMember] = useState<Member | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeActivity, setActiveActivity] = useState<"sales" | "commissions" | "ledger" | null>(
-    null
-  );
+  const [activeActivity, setActiveActivity] = useState<
+    "sales" | "commissions" | "ledger" | "referrals" | null
+  >(null);
   const [activityReload, setActivityReload] = useState(0);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState("");
@@ -160,7 +161,7 @@ export default function MemberDetail() {
   }, [id]);
 
   useEffect(() => {
-    if (!id || !activeActivity || activeActivity === "ledger") return;
+    if (!id || !activeActivity || activeActivity === "ledger" || activeActivity === "referrals") return;
     let active = true;
     setActivityLoading(true);
     setActivityError("");
@@ -515,6 +516,7 @@ export default function MemberDetail() {
             <div role="tablist" aria-label="Associate activity details" className="mb-4 flex flex-wrap gap-2">
               {([
                 ["sales", "Sales history"],
+                ["referrals", "Referrals"],
                 ["commissions", "Commissions"],
                 ["ledger", "Ledger"],
               ] as const).map(([tab, label]) => (
@@ -544,6 +546,7 @@ export default function MemberDetail() {
             )}
 
             {activeActivity === "sales" && (
+              <>
               <Card id="associate-sales-panel" role="tabpanel" aria-labelledby="associate-sales-tab">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
@@ -611,6 +614,14 @@ export default function MemberDetail() {
                   </>
                 )}
               </Card>
+              {id && <AssociateMonthlyActivity memberId={id} adminView view="sales" />}
+              </>
+            )}
+
+            {activeActivity === "referrals" && (
+              <div id="associate-referrals-panel" role="tabpanel" aria-labelledby="associate-referrals-tab">
+                {id && <AssociateMonthlyActivity memberId={id} adminView view="referrals" />}
+              </div>
             )}
 
             {activeActivity === "commissions" && (

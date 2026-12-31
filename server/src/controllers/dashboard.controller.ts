@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../utils/prisma";
+import { MonthlyAssociateActivityQuery } from "../validators/dashboard.validators";
 
 export async function getSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -207,5 +208,121 @@ export async function getMemberSummary(
     });
   } catch (err) {
     next(err);
+  }
+}
+
+export async function listAssociateOptions(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const members = await prisma.member.findMany({
+      orderBy: [{ name: "asc" }, { memberCode: "asc" }],
+      select: { id: true, name: true, memberCode: true },
+    });
+    res.json({ members });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function buildMonthlyAssociateActivity(memberId: string) {
+  const member = await prisma.member.findUnique({
+      where: { id: memberId },
+      select: { id: true, name: true, memberCode: true },
+    });
+  if (!member) return null;
+
+  const now = new Date();
+  const currentMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1));
+  const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  const [sales, referrals] = await Promise.all([
+    prisma.$queryRaw<Array<{ month: string; count: number; amount: string }>>`
+        SELECT TO_CHAR(DATE_TRUNC('month', "saleDate"), 'YYYY-MM') AS "month",
+          COUNT(*)::int AS "count",
+          COALESCE(SUM("amount"), 0)::text AS "amount"
+        FROM "Sale"
+        WHERE "memberId" = ${member.id}
+          AND "saleDate" >= ${start}
+          AND "saleDate" < ${nextMonthStart}
+        GROUP BY DATE_TRUNC('month', "saleDate")
+      `,
+    prisma.$queryRaw<Array<{
+        month: string;
+        submitted: number;
+        converted: number;
+      }>>`
+        SELECT TO_CHAR(DATE_TRUNC('month', "createdAt"), 'YYYY-MM') AS "month",
+          COUNT(*)::int AS "submitted",
+          COUNT(*) FILTER (WHERE "status" = 'CONVERTED')::int AS "converted"
+        FROM "MemberReferral"
+        WHERE "referrerMemberId" = ${member.id}
+          AND "createdAt" >= ${start}
+          AND "createdAt" < ${nextMonthStart}
+        GROUP BY DATE_TRUNC('month', "createdAt")
+      `,
+  ]);
+
+  const salesByMonth = new Map(sales.map((row) => [row.month, row]));
+  const referralsByMonth = new Map(referrals.map((row) => [row.month, row]));
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const monthStart = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1));
+    const key = `${monthStart.getUTCFullYear()}-${String(monthStart.getUTCMonth() + 1).padStart(2, "0")}`;
+    const sale = salesByMonth.get(key);
+    const referral = referralsByMonth.get(key);
+    return {
+      month: key,
+      salesCount: sale?.count ?? 0,
+      salesAmount: sale?.amount ?? "0",
+      referralsSubmitted: referral?.submitted ?? 0,
+      referralsConverted: referral?.converted ?? 0,
+    };
+  });
+
+  return {
+    associate: member,
+    months,
+    currentMonth: `${currentMonthStart.getUTCFullYear()}-${String(currentMonthStart.getUTCMonth() + 1).padStart(2, "0")}`,
+  };
+}
+
+export async function getMonthlyAssociateActivity(
+  req: Request<unknown, unknown, unknown, MonthlyAssociateActivityQuery>,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const activity = await buildMonthlyAssociateActivity(req.query.memberId);
+    if (!activity) {
+      res.status(404).json({ message: "Associate not found" });
+      return;
+    }
+    res.json(activity);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getMyMonthlyAssociateActivity(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const memberId = req.user?.memberId;
+    if (!memberId) {
+      res.status(404).json({ message: "No associate profile linked to this account" });
+      return;
+    }
+    const activity = await buildMonthlyAssociateActivity(memberId);
+    if (!activity) {
+      res.status(404).json({ message: "Associate not found" });
+      return;
+    }
+    res.json(activity);
+  } catch (error) {
+    next(error);
   }
 }

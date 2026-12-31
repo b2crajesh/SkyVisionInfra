@@ -109,6 +109,12 @@ commit production values to `.env` files:
 | `COOKIE_SECURE` | `true` in production (production always forces secure cookies) |
 | `CONTACT_FORM_RECIPIENT_EMAIL` | Inbox for contact-form submissions (required) |
 | `ADMIN_RECOVERY_EMAIL` | Inbox for admin password-recovery messages (required for recovery email) |
+| `WHATSAPP_ACCESS_TOKEN` | Secret system-user access token with `whatsapp_business_messaging` permission |
+| `WHATSAPP_PHONE_NUMBER_ID` | Phone Number ID for your business number registered in WhatsApp Cloud API |
+| `WHATSAPP_API_VERSION` | `v27.0` |
+| `WHATSAPP_TEMPLATE_NAME` | Approved credential template name, default `member_credentials` |
+| `WHATSAPP_TEMPLATE_LANG` | Exact approved template language code, default `en_US` |
+| `WHATSAPP_DEFAULT_COUNTRY_CODE` | Default recipient country calling code, default `91` |
 | `R2_ACCOUNT_ID` | Cloudflare account ID for the R2 S3-compatible endpoint |
 | `R2_ACCESS_KEY_ID` | R2 API token access key ID |
 | `R2_SECRET_ACCESS_KEY` | Matching R2 API token secret |
@@ -123,6 +129,19 @@ The app's Content Security Policy permits images only from the configured R2
 bucket origin in addition to same-origin and data images.
 Deleting an associate also deletes their R2 photo; if photo deletion fails,
 the associate deletion is cancelled.
+
+### WhatsApp Business messaging
+
+Credential messages are sent through the WhatsApp Cloud API from the business
+phone number represented by `WHATSAPP_PHONE_NUMBER_ID`. In Meta Business
+settings, add and register your business number with a WhatsApp Business
+Account, create an approved `member_credentials` template with two body text
+parameters (login ID and temporary password), and create a system-user access
+token with `whatsapp_business_messaging` permission. Store the token as a
+hosting secret; do not put it in source control or paste it into chat. The
+recipient must have opted in to receive WhatsApp messages from your business.
+For local testing, put the same variables in `server/.env`. The app defaults to
+Graph API `v27.0`; Meta lists it as the latest Graph API version.
 
 associates can download their own single-sided portrait CR80-size ID card PDF
 from **My Profile**; admins can download a card from an associate's detail page. Cards
